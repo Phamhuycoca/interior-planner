@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { InputNumber, Typography } from 'antd';
 import { useUi } from './store';
+import { useControlSize } from './useMedia';
 
 interface Props {
   label: string;
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function NumField({ label, value, unit, decimals = 0, min, max, hint, onCommit }: Props) {
+  const sz = useControlSize();
   const [draft, setDraft] = useState<number | null>(value);
   useEffect(() => setDraft(value), [value]);
 
@@ -35,7 +37,7 @@ export function NumField({ label, value, unit, decimals = 0, min, max, hint, onC
       <div className="field-row">
         <span className="lbl">{label}</span>
         <InputNumber
-          size="small"
+          size={sz}
           aria-label={label}
           style={{ flex: 1 }}
           controls={false}

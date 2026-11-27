@@ -164,7 +164,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
   };
 
   const numberField = (id: string, label: string, value: string, set: (v: string) => void, hint: string) => (
-    <Col span={12}>
+    <Col xs={24} sm={12}>
       <Form.Item label={label} extra={hint} htmlFor={id}>
         <InputNumber
           id={id}
@@ -196,7 +196,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
           <Input id="mod-name" value={name} maxLength={MAX_NAME} placeholder="Ví dụ: Ghế xoay văn phòng" autoFocus onChange={(e) => setName(e.target.value)} />
         </Form.Item>
         <Row gutter={12}>
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item label="Nhóm" htmlFor="mod-category">
               <AutoComplete
                 id="mod-category"
@@ -208,7 +208,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
               />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item label="Cách lắp" htmlFor="mod-mount">
               <Select<'floor' | 'wall'>
                 id="mod-mount"
@@ -225,7 +225,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
           {numberField('mod-depth', 'Rộng (độ sâu)', depth, setDepth, range(DIM_RANGE))}
           {numberField('mod-height', 'Cao', height, setHeight, range(HEIGHT_RANGE))}
           {mount === 'wall' && numberField('mod-elevation', 'Cách sàn', elevation, setElevation, range(ELEVATION_RANGE))}
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item label="Giá" extra="để trống = 0" htmlFor="mod-price">
               <InputNumber id="mod-price" stringMode controls={false} style={{ width: '100%' }} value={price} suffix="₫" onChange={(v) => setPrice(v ?? '')} />
             </Form.Item>

@@ -8,12 +8,14 @@ import { useTemplates } from '../scene/templateStore';
 import { cleanName, makeTemplate, MAX_NAME, MAX_TEMPLATES, serializeTemplates } from '../scene/userTemplates';
 import { downloadText, FILE_TOO_LARGE, readJsonFile } from '../ui/files';
 import { useUi } from '../ui/store';
+import { useControlSize } from '../ui/useMedia';
 import { PolyThumb } from './PolyThumb';
 
 const { Text, Title } = Typography;
 const toast = (m: string) => useUi.getState().showToast(m);
 
 export function UserTemplatesSection() {
+  const sz = useControlSize();
   const templates = useTemplates((s) => s.templates);
   const add = useTemplates((s) => s.add);
   const remove = useTemplates((s) => s.remove);
@@ -90,7 +92,7 @@ export function UserTemplatesSection() {
                       okButtonProps={{ danger: true }}
                       onConfirm={() => remove(t.id)}
                     >
-                      <Button size="small" type="text" danger title="Xóa mẫu" icon={<CloseOutlined />} />
+                      <Button size={sz} type="text" danger title="Xóa mẫu" icon={<CloseOutlined />} />
                     </Popconfirm>
                   </span>
                 </Flex>
@@ -102,7 +104,7 @@ export function UserTemplatesSection() {
 
       <Space wrap style={{ marginTop: 10 }}>
         <Button
-          size="small"
+          size={sz}
           icon={<DownloadOutlined />}
           disabled={templates.length === 0}
           onClick={() => downloadText('layout-mau.json', serializeTemplates(templates))}
@@ -117,7 +119,7 @@ export function UserTemplatesSection() {
             return false;
           }}
         >
-          <Button size="small" icon={<UploadOutlined />}>Nhập JSON</Button>
+          <Button size={sz} icon={<UploadOutlined />}>Nhập JSON</Button>
         </Upload>
       </Space>
     </section>

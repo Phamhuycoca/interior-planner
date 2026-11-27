@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { redo, removeSelected, rotateSelected, undo } from '../scene/actions';
 import { useScene } from '../scene/store';
+import { useLayout } from '../ui/layoutStore';
+import { WIDE_QUERY } from '../ui/useMedia';
 
 export function useShortcuts() {
   useEffect(() => {
@@ -21,6 +23,11 @@ export function useShortcuts() {
       } else if (key === 'delete' || key === 'backspace') {
         e.preventDefault();
         removeSelected();
+      } else if (!mod && (key === '[' || key === ']') && window.matchMedia(WIDE_QUERY).matches) {
+        e.preventDefault();
+        const layout = useLayout.getState();
+        if (key === '[') layout.toggleLeft();
+        else layout.toggleRight();
       } else if (key === 'escape') {
         useScene.getState().select(null);
       }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Konva from 'konva';
 import { Layer, Line, Stage, Text } from 'react-konva';
 import type { KonvaEventObject, Node } from 'konva/lib/Node';
 import { useScene } from '../scene/store';
@@ -10,7 +11,11 @@ import { useCatalog } from '../catalog/useCatalog';
 import { useUi } from '../ui/store';
 import { GridLines, type View } from './GridLines';
 import { ItemShape } from './ItemShape';
+import { pinchView, type PinchState } from './pinch';
 import { useElementSize } from './useElementSize';
+
+// Cho phép sự kiện chạm thứ hai đến Stage trong lúc đang kéo một module (cần cho thao tác hai ngón)
+Konva.hitOnDragEnabled = true;
 
 const MIN_SCALE = 0.02;
 const MAX_SCALE = 1.5;
@@ -37,6 +42,8 @@ export function Canvas2D() {
   const [view, setView] = useState<View>({ scale: 0.1, x: 0, y: 0 });
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null); // bản sao đồng bộ, tránh closure cũ lúc dragEnd
+  const pinchRef = useRef<PinchState | null>(null);
+  const pinchingRef = useRef(false);
 
   const bounds = useMemo(() => roomBounds(room), [room]);
   const hasSize = size.width > 0 && size.height > 0;
@@ -71,6 +78,14 @@ export function Canvas2D() {
   const threshold = SNAP_PX / view.scale;
 
   const handleDragMove = (item: Placement, node: Node) => {
+    if (pinchingRef.current) {
+      // ngón thứ hai chạm vào: đây là thao tác zoom, không phải kéo module
+      node.stopDrag();
+      node.position({ x: item.x, y: item.y });
+      dragRef.current = null;
+      setDrag(null);
+      return;
+    }
     const { scene } = useScene.getState();
     const snapped = computeSnap({ ...item, x: node.x(), y: node.y() }, scene.room, scene.items, {
       grid: GRID,
@@ -98,6 +113,34 @@ export function Canvas2D() {
     }
     dragRef.current = null;
     setDrag(null);
+  };
+
+  const onTouchMove = (e: KonvaEventObject<TouchEvent>) => {
+    const t1 = e.evt.touches[0];
+    const t2 = e.evt.touches[1];
+    if (!t1 || !t2) return;
+    e.evt.preventDefault();
+    const stage = e.target.getStage();
+    if (!stage) return;
+    pinchingRef.current = true;
+    if (stage.isDragging()) stage.stopDrag(); // thay logic kéo của Stage bằng logic hai ngón
+    const rect = stage.container().getBoundingClientRect();
+    const a = { x: t1.clientX - rect.left, y: t1.clientY - rect.top };
+    const b = { x: t2.clientX - rect.left, y: t2.clientY - rect.top };
+    const next: PinchState = {
+      center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      dist: Math.hypot(a.x - b.x, a.y - b.y),
+    };
+    const prev = pinchRef.current;
+    pinchRef.current = next;
+    if (prev) setView((v) => pinchView(v, prev, next, MIN_SCALE, MAX_SCALE));
+  };
+
+  const onTouchEnd = (e: KonvaEventObject<TouchEvent>) => {
+    if (e.evt.touches.length < 2) {
+      pinchRef.current = null;
+      pinchingRef.current = false;
+    }
   };
 
   const onWheel = (e: KonvaEventObject<WheelEvent>) => {
@@ -151,7 +194,10 @@ export function Canvas2D() {
           scaleY={view.scale}
           draggable
           onWheel={onWheel}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
           onDragEnd={(e) => {
+            if (pinchingRef.current) return;
             if (e.target === e.target.getStage()) setView((v) => ({ ...v, x: e.target.x(), y: e.target.y() }));
           }}
           onMouseDown={(e) => {

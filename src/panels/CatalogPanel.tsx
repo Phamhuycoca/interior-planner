@@ -11,6 +11,7 @@ import { roomBounds } from '../scene/geometry';
 import { useScene } from '../scene/store';
 import type { CatalogModule } from '../scene/types';
 import { downloadText, FILE_TOO_LARGE, readJsonFile } from '../ui/files';
+import { useControlSize } from '../ui/useMedia';
 import { useUi } from '../ui/store';
 import { ModuleDialog } from './ModuleDialog';
 
@@ -18,7 +19,13 @@ const { Text, Title } = Typography;
 const fmtPrice = (v: number) => v.toLocaleString('vi-VN') + ' ₫';
 const toast = (m: string) => useUi.getState().showToast(m);
 
-export function CatalogPanel() {
+interface Props {
+  embedded?: boolean; // nằm trong ngăn kéo: bỏ viền và tiêu đề (ngăn kéo đã có)
+  onAdded?: () => void; // gọi sau khi thêm module bằng cách nhấp (để đóng ngăn kéo)
+}
+
+export function CatalogPanel({ embedded = false, onAdded }: Props) {
+  const sz = useControlSize();
   const { modules } = useCatalog();
   const customList = useCustomModules((s) => s.modules);
   const remove = useCustomModules((s) => s.remove);
@@ -34,7 +41,7 @@ export function CatalogPanel() {
   // Nhấp để thêm (dùng được trên màn hình cảm ứng): đặt gần tâm phòng
   const addAtCenter = (m: CatalogModule) => {
     const b = roomBounds(useScene.getState().scene.room);
-    placeModule(m, { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 }, 0);
+    if (placeModule(m, { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 }, 0)) onAdded?.();
   };
 
   const removeModule = (m: CatalogModule) => {
@@ -53,9 +60,11 @@ export function CatalogPanel() {
   };
 
   return (
-    <aside className="panel">
-      <Title level={5} style={{ margin: 0 }}>Thư viện module</Title>
-      <Text type="secondary" style={{ fontSize: 12 }}>Kéo thả vào mặt bằng, hoặc nhấp để thêm.</Text>
+    <aside className={embedded ? 'panel embedded' : 'panel'}>
+      {!embedded && <Title level={5} style={{ margin: 0 }}>Thư viện module</Title>}
+      <Text type="secondary" style={{ fontSize: 12 }}>
+        {embedded ? 'Nhấp vào module để thêm vào phòng.' : 'Kéo thả vào mặt bằng, hoặc nhấp để thêm.'}
+      </Text>
       <Button type="dashed" block icon={<PlusOutlined />} style={{ margin: '10px 0 4px' }} onClick={() => setDialog({ editing: null })}>
         Thêm module
       </Button>
@@ -90,7 +99,7 @@ export function CatalogPanel() {
                   </div>
                   {m.custom && (
                     <Flex vertical onClick={(e) => e.stopPropagation()}>
-                      <Button size="small" type="text" title="Sửa" icon={<EditOutlined />} onClick={() => setDialog({ editing: m })} />
+                      <Button size={sz} type="text" title="Sửa" icon={<EditOutlined />} onClick={() => setDialog({ editing: m })} />
                       <Popconfirm
                         title={`Xóa module "${m.name}"?`}
                         description="Module đã đặt trong phòng vẫn giữ nguyên."
@@ -99,7 +108,7 @@ export function CatalogPanel() {
                         okButtonProps={{ danger: true }}
                         onConfirm={() => removeModule(m)}
                       >
-                        <Button size="small" type="text" danger title="Xóa" icon={<DeleteOutlined />} />
+                        <Button size={sz} type="text" danger title="Xóa" icon={<DeleteOutlined />} />
                       </Popconfirm>
                     </Flex>
                   )}
@@ -112,7 +121,7 @@ export function CatalogPanel() {
 
       <Space wrap style={{ marginTop: 12 }}>
         <Button
-          size="small"
+          size={sz}
           icon={<DownloadOutlined />}
           disabled={customList.length === 0}
           onClick={() => downloadText('module-cua-toi.json', serializeModules(customList))}
@@ -127,7 +136,7 @@ export function CatalogPanel() {
             return false; // không upload lên server, chỉ đọc file tại chỗ
           }}
         >
-          <Button size="small" icon={<UploadOutlined />}>Nhập JSON</Button>
+          <Button size={sz} icon={<UploadOutlined />}>Nhập JSON</Button>
         </Upload>
       </Space>
 

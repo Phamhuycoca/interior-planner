@@ -1,11 +1,22 @@
 import { useStore } from 'zustand';
-import { Button, Divider, Segmented, Tooltip } from 'antd';
-import { AimOutlined, DeleteOutlined, RedoOutlined, RotateRightOutlined, UndoOutlined } from '@ant-design/icons';
+import { Badge, Button, Divider, Segmented, Tooltip } from 'antd';
+import {
+  AimOutlined, AppstoreOutlined, DeleteOutlined, RedoOutlined, RotateRightOutlined, SettingOutlined, UndoOutlined,
+} from '@ant-design/icons';
 import { redo, removeSelected, rotateSelected, undo } from '../scene/actions';
 import { useScene } from '../scene/store';
 import { useUi, type ViewMode } from '../ui/store';
 
-export function Toolbar() {
+interface Props {
+  wide: boolean;
+  leftActive: boolean; // thư viện đang hiện (chỉ có nghĩa khi wide)
+  rightActive: boolean; // thuộc tính đang hiện (chỉ có nghĩa khi wide)
+  onToggleLeft: () => void; // wide: ẩn/hiện cột; hẹp: mở ngăn kéo
+  onToggleRight: () => void;
+}
+
+// Chữ trên nút (.btn-label) tự ẩn khi khung giữa hẹp (container query trong styles.css), chỉ còn biểu tượng.
+export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleRight }: Props) {
   const hasSelection = useScene((s) => s.selectedId !== null);
   const canUndo = useStore(useScene.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useScene.temporal, (s) => s.futureStates.length > 0);
@@ -15,6 +26,18 @@ export function Toolbar() {
 
   return (
     <div className="toolbar">
+      <Tooltip title={wide ? (leftActive ? 'Ẩn thư viện ( [ )' : 'Hiện thư viện ( [ )') : 'Mở thư viện'}>
+        <Button
+          type={leftActive ? 'primary' : 'default'}
+          ghost={leftActive}
+          icon={<AppstoreOutlined />}
+          onClick={onToggleLeft}
+          aria-label={wide ? 'Ẩn hoặc hiện thư viện module' : 'Mở thư viện module'}
+          aria-pressed={wide ? leftActive : undefined}
+        >
+          <span className="btn-label">Thư viện</span>
+        </Button>
+      </Tooltip>
       <Segmented<ViewMode>
         value={viewMode}
         onChange={setViewMode}
@@ -26,20 +49,48 @@ export function Toolbar() {
       />
       <Divider orientation="vertical" />
       <Tooltip title="Hoàn tác (Ctrl+Z)">
-        <Button icon={<UndoOutlined />} onClick={undo} disabled={!canUndo}>Hoàn tác</Button>
+        <Button icon={<UndoOutlined />} onClick={undo} disabled={!canUndo} aria-label="Hoàn tác">
+          <span className="btn-label">Hoàn tác</span>
+        </Button>
       </Tooltip>
       <Tooltip title="Làm lại (Ctrl+Shift+Z)">
-        <Button icon={<RedoOutlined />} onClick={redo} disabled={!canRedo}>Làm lại</Button>
+        <Button icon={<RedoOutlined />} onClick={redo} disabled={!canRedo} aria-label="Làm lại">
+          <span className="btn-label">Làm lại</span>
+        </Button>
       </Tooltip>
       <Divider orientation="vertical" />
       <Tooltip title="Xoay 90° (R)">
-        <Button icon={<RotateRightOutlined />} onClick={rotateSelected} disabled={!hasSelection}>Xoay</Button>
+        <Button icon={<RotateRightOutlined />} onClick={rotateSelected} disabled={!hasSelection} aria-label="Xoay 90 độ">
+          <span className="btn-label">Xoay</span>
+        </Button>
       </Tooltip>
       <Tooltip title="Xóa (Delete)">
-        <Button danger icon={<DeleteOutlined />} onClick={removeSelected} disabled={!hasSelection}>Xóa</Button>
+        <Button danger icon={<DeleteOutlined />} onClick={removeSelected} disabled={!hasSelection} aria-label="Xóa module">
+          <span className="btn-label">Xóa</span>
+        </Button>
       </Tooltip>
       <Divider orientation="vertical" />
-      <Button icon={<AimOutlined />} onClick={requestFit}>Vừa khung</Button>
+      <Tooltip title="Vừa khung">
+        <Button icon={<AimOutlined />} onClick={requestFit} aria-label="Vừa khung">
+          <span className="btn-label">Vừa khung</span>
+        </Button>
+      </Tooltip>
+      <span className="toolbar-right">
+        <Tooltip title={wide ? (rightActive ? 'Ẩn thuộc tính ( ] )' : 'Hiện thuộc tính ( ] )') : 'Mở thuộc tính'}>
+          <Badge dot={hasSelection && !rightActive} offset={[-4, 4]}>
+            <Button
+              type={rightActive ? 'primary' : 'default'}
+              ghost={rightActive}
+              icon={<SettingOutlined />}
+              onClick={onToggleRight}
+              aria-label={wide ? 'Ẩn hoặc hiện thuộc tính' : 'Mở thuộc tính'}
+              aria-pressed={wide ? rightActive : undefined}
+            >
+              <span className="btn-label">Thuộc tính</span>
+            </Button>
+          </Badge>
+        </Tooltip>
+      </span>
     </div>
   );
 }

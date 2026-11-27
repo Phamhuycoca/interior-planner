@@ -7,6 +7,7 @@ import { buildRoomPoints, layoutLimits, ROOM_TEMPLATES } from '../scene/roomTemp
 import { useScene } from '../scene/store';
 import type { RoomLayout } from '../scene/types';
 import { NumField } from '../ui/NumField';
+import { useControlSize } from '../ui/useMedia';
 import { PolyThumb } from './PolyThumb';
 import { UserTemplatesSection } from './UserTemplatesSection';
 
@@ -18,12 +19,13 @@ const rangeText = (r: [number, number], unit = 'mm') => `${r[0]}–${r[1]} ${uni
 function SelectField<T extends string>({
   label, value, options, onChange,
 }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  const sz = useControlSize();
   return (
     <div className="field">
       <div className="field-row">
         <span className="lbl">{label}</span>
         <Select<T>
-          size="small"
+          size={sz}
           style={{ flex: 1 }}
           value={value}
           onChange={onChange}
@@ -101,6 +103,7 @@ function RoomSection() {
 }
 
 function ModuleSection() {
+  const sz = useControlSize();
   const room = useScene((s) => s.scene.room);
   const item = useScene((s) => s.scene.items.find((i) => i.id === s.selectedId) ?? null);
   const { byId } = useCatalog();
@@ -132,20 +135,20 @@ function ModuleSection() {
       )}
       <Space wrap style={{ marginTop: 6 }}>
         {mod && (
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => resizeItem(item.id, { ...mod.size })}>
+          <Button size={sz} icon={<ReloadOutlined />} onClick={() => resizeItem(item.id, { ...mod.size })}>
             Kích thước mặc định
           </Button>
         )}
-        <Button size="small" icon={<RotateRightOutlined />} onClick={rotateSelected}>Xoay</Button>
-        <Button size="small" danger icon={<DeleteOutlined />} onClick={removeSelected}>Xóa</Button>
+        <Button size={sz} icon={<RotateRightOutlined />} onClick={rotateSelected}>Xoay</Button>
+        <Button size={sz} danger icon={<DeleteOutlined />} onClick={removeSelected}>Xóa</Button>
       </Space>
     </section>
   );
 }
 
-export function PropertiesPanel() {
+export function PropertiesPanel({ embedded = false }: { embedded?: boolean }) {
   return (
-    <aside className="panel props">
+    <aside className={embedded ? 'panel props embedded' : 'panel props'}>
       <ModuleSection />
       <RoomSection />
       <UserTemplatesSection />
