@@ -1,0 +1,10 @@
+[
+  { "id": "sofa-3", "name": "Sofa 3 chỗ", "category": "Phòng khách", "size": { "width": 2200, "depth": 950, "height": 850 }, "mount": "floor", "price": 12500000 },
+  { "id": "coffee-table", "name": "Bàn trà", "category": "Phòng khách", "size": { "width": 1100, "depth": 600, "height": 420 }, "limits": { "width": [800, 1400] }, "mount": "floor", "price": 2800000 },
+  { "id": "tv-cabinet", "name": "Tủ TV", "category": "Phòng khách", "size": { "width": 1800, "depth": 400, "height": 500 }, "limits": { "width": [1200, 2400] }, "mount": "floor", "price": 4200000 },
+  { "id": "bed-double", "name": "Giường đôi 1m6", "category": "Phòng ngủ", "size": { "width": 1600, "depth": 2000, "height": 450 }, "mount": "floor", "price": 9800000 },
+  { "id": "wardrobe-2", "name": "Tủ áo 2 cánh", "category": "Phòng ngủ", "size": { "width": 1200, "depth": 600, "height": 2200 }, "limits": { "width": [600, 2400], "height": [1800, 2600] }, "mount": "floor", "price": 7600000 },
+  { "id": "kitchen-base", "name": "Tủ bếp dưới", "category": "Bếp", "size": { "width": 800, "depth": 600, "height": 850 }, "limits": { "width": [300, 1200] }, "mount": "floor", "price": 3200000 },
+  { "id": "kitchen-wall", "name": "Tủ bếp trên", "category": "Bếp", "size": { "width": 800, "depth": 350, "height": 700 }, "limits": { "width": [300, 1200] }, "mount": "wall", "defaultElevation": 1400, "price": 2400000 },
+  { "id": "dining-table", "name": "Bàn ăn 6 chỗ", "category": "Bếp", "size": { "width": 1500, "depth": 900, "height": 750 }, "mount": "floor", "price": 6400000 }
+]
