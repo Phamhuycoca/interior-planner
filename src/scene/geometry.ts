@@ -1,20 +1,17 @@
-import type { Placement, Room, Vec2 } from './types';
+import {
+  convexOverlap, pointInPolygon, rectQuad, segmentIntersectsRect, type Guide, type Rect,
+} from './polygon';
+import { partitionQuad } from './roomShape';
+import type { Partition, Placement, Room, Vec2 } from './types';
+
+export { pointInPolygon };
+export type { Guide, Rect };
 
 /**
  * Hàm thuần (không dính React/Konva): dùng chung cho 2D, 3D và test.
  * Đơn vị mm. Chỉ hỗ trợ xoay bội 90°, tường song song trục (phòng chữ nhật, chữ L, chữ U...).
  */
 
-export interface Rect {
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
-}
-export interface Guide {
-  axis: 'x' | 'y'; // 'x' = đường dọc tại x = value, 'y' = đường ngang tại y = value
-  value: number;
-}
 export interface SnapOptions {
   grid: number;
   threshold: number;
@@ -46,32 +43,24 @@ export function roomBounds(room: Room): Rect {
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
 }
 
-export function pointInPolygon(pt: Vec2, poly: Vec2[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > pt.y !== b.y > pt.y && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
-/** Hình chữ nhật nằm trọn trong phòng (cho phép chạm tường). */
+/**
+ * Hình chữ nhật nằm trọn trong phòng (cho phép chạm tường). Đúng với đa giác bất kỳ:
+ * bốn góc phải trong phòng và không cạnh tường nào cắt qua phần trong của hình chữ nhật.
+ */
 export function rectInsideRoom(r: Rect, room: Room, eps = 1): boolean {
   const inner: Rect = { minX: r.minX + eps, minY: r.minY + eps, maxX: r.maxX - eps, maxY: r.maxY - eps };
+  const pts = room.points;
   const corners: Vec2[] = [
     { x: inner.minX, y: inner.minY },
     { x: inner.maxX, y: inner.minY },
     { x: inner.maxX, y: inner.maxY },
     { x: inner.minX, y: inner.maxY },
   ];
-  if (!corners.every((c) => pointInPolygon(c, room.points))) return false;
-  // đỉnh lõm của phòng không được nằm trong hình chữ nhật (trường hợp vắt qua góc lõm phòng chữ L)
-  return !room.points.some(
-    (v) => v.x > inner.minX && v.x < inner.maxX && v.y > inner.minY && v.y < inner.maxY,
-  );
+  if (!corners.every((c) => pointInPolygon(c, pts))) return false;
+  for (let i = 0; i < pts.length; i++) {
+    if (segmentIntersectsRect(pts[i], pts[(i + 1) % pts.length], inner)) return false;
+  }
+  return true;
 }
 
 const rectsOverlap = (a: Rect, b: Rect, eps = 1) =>
@@ -86,8 +75,15 @@ export function collides(p: Placement, others: Placement[]): boolean {
   return others.some((o) => o.id !== p.id && verticalOverlap(p, o) && rectsOverlap(r, rectOf(o)));
 }
 
+/** Nội thất chạm vách ngăn (vách thấp hơn chân nội thất treo tường thì không chạm). */
+export function hitsPartition(p: Placement, partitions: Partition[] | undefined, roomHeight: number): boolean {
+  if (!partitions?.length) return false;
+  const quad = rectQuad(rectOf(p));
+  return partitions.some((w) => p.elevation < (w.height ?? roomHeight) && convexOverlap(quad, partitionQuad(w)));
+}
+
 export function isPlacementValid(p: Placement, room: Room, items: Placement[]): boolean {
-  return rectInsideRoom(rectOf(p), room) && !collides(p, items);
+  return rectInsideRoom(rectOf(p), room) && !collides(p, items) && !hitsPartition(p, room.partitions, room.height);
 }
 
 // ---------- Snap ----------
@@ -107,6 +103,18 @@ function wallLines(room: Room) {
     const b = pts[(i + 1) % pts.length];
     if (a.x === b.x) v.push({ value: a.x, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) });
     else if (a.y === b.y) h.push({ value: a.y, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) });
+  }
+  for (const w of room.partitions ?? []) {
+    const half = w.thickness / 2;
+    if (w.a.x === w.b.x) {
+      const lo = Math.min(w.a.y, w.b.y);
+      const hi = Math.max(w.a.y, w.b.y);
+      v.push({ value: w.a.x - half, lo, hi }, { value: w.a.x + half, lo, hi });
+    } else if (w.a.y === w.b.y) {
+      const lo = Math.min(w.a.x, w.b.x);
+      const hi = Math.max(w.a.x, w.b.x);
+      h.push({ value: w.a.y - half, lo, hi }, { value: w.a.y + half, lo, hi });
+    }
   }
   return { v, h };
 }
@@ -180,6 +188,8 @@ export function findFreeSpot(p: Placement, room: Room, items: Placement[], step 
   if (isPlacementValid(p, room, items)) return { x: p.x, y: p.y };
   const { w, d } = footprint(p);
   const b = roomBounds(room);
+  // phòng rất lớn: tăng bước quét để không phải thử hàng chục nghìn vị trí
+  step = Math.max(step, Math.ceil(Math.max(b.maxX - b.minX, b.maxY - b.minY) / 150 / 50) * 50);
   let best: Vec2 | null = null;
   let bestDist = Infinity;
   for (let x = b.minX + w / 2; x <= b.maxX - w / 2 + 1e-6; x += step) {

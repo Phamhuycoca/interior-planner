@@ -1,12 +1,18 @@
-import { Button, Card, Select, Space, Typography } from 'antd';
-import { DeleteOutlined, ReloadOutlined, RotateRightOutlined } from '@ant-design/icons';
+import { Button, Card, Flex, Select, Space, Typography } from 'antd';
+import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, RotateRightOutlined } from '@ant-design/icons';
 import { useCatalog } from '../catalog/useCatalog';
-import { applyRoomLayout, removeSelected, resizeItem, rotateSelected } from '../scene/actions';
+import {
+  addPartition, applyRoomLayout, applyRoomTemplate, convertToPoly, insertOutlineVertex, removeOutlineVertex,
+  removePartition, removeSelected, resizeItem, rotateSelected, setOutlineEdgeLength, setOutlineVertex,
+  setPartitionLength, updatePartition,
+} from '../scene/actions';
 import { itemLimits } from '../scene/limits';
 import { buildRoomPoints, layoutLimits, ROOM_TEMPLATES } from '../scene/roomTemplates';
+import { MAX_RADIUS, MAX_THICKNESS, MIN_THICKNESS, outlineEdges, partitionLength } from '../scene/roomShape';
 import { useScene } from '../scene/store';
-import type { RoomLayout } from '../scene/types';
-import { NumField } from '../ui/NumField';
+import type { OutlineVertex, RoomLayout } from '../scene/types';
+import { MiniNumField, NumField } from '../ui/NumField';
+import { useUi } from '../ui/store';
 import { useControlSize } from '../ui/useMedia';
 import { PolyThumb } from './PolyThumb';
 import { UserTemplatesSection } from './UserTemplatesSection';
@@ -36,11 +42,85 @@ function SelectField<T extends string>({
   );
 }
 
+/** Phòng vẽ tự do: sửa từng đỉnh (tọa độ, bo góc) và chiều dài từng cạnh bằng số. */
+function PolygonEditor({ vertices }: { vertices: OutlineVertex[] }) {
+  const sz = useControlSize();
+  const sel = useUi((s) => s.selVertex);
+  const selectVertex = useUi((s) => s.selectVertex);
+  const edges = outlineEdges(vertices);
+  const n = vertices.length;
+
+  return (
+    <>
+      <Flex justify="space-between" align="center" style={{ marginTop: 12 }}>
+        <Text strong>Đỉnh ({n})</Text>
+        <Button
+          size={sz}
+          icon={<PlusOutlined />}
+          onClick={() => {
+            const edge = sel ?? n - 1;
+            if (insertOutlineVertex(edge)) selectVertex(edge + 1);
+          }}
+        >
+          Thêm đỉnh
+        </Button>
+      </Flex>
+      <Text type="secondary" style={{ display: 'block', fontSize: 12, margin: '2px 0 6px' }}>
+        X, Y tính bằng m. R là bán kính bo góc (mm), 0 = góc nhọn.
+      </Text>
+      <Flex vertical gap={6}>
+        {vertices.map((v, i) => (
+          <Card
+            key={i}
+            size="small"
+            styles={{ body: { padding: 6 } }}
+            style={sel === i ? { borderColor: '#0f766e', boxShadow: '0 0 0 1px #0f766e' } : undefined}
+            onClick={() => selectVertex(i)}
+          >
+            <Flex justify="space-between" align="center" style={{ marginBottom: 4 }}>
+              <Text strong style={{ fontSize: 12 }}>Đỉnh {i + 1}</Text>
+              <Button
+                size={sz}
+                type="text"
+                danger
+                title="Xóa đỉnh"
+                disabled={n <= 3}
+                icon={<DeleteOutlined />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeOutlineVertex(i);
+                }}
+              />
+            </Flex>
+            <Flex gap={4}>
+              <MiniNumField ariaLabel={`Đỉnh ${i + 1} X`} prefix="X" unit="m" decimals={2} value={m(v.x)} min={-100} max={100}
+                onCommit={(x) => setOutlineVertex(i, { x: mm(x) })} />
+              <MiniNumField ariaLabel={`Đỉnh ${i + 1} Y`} prefix="Y" unit="m" decimals={2} value={m(v.y)} min={-100} max={100}
+                onCommit={(y) => setOutlineVertex(i, { y: mm(y) })} />
+              <MiniNumField ariaLabel={`Đỉnh ${i + 1} bo góc`} prefix="R" unit="mm" value={v.radius ?? 0} min={0} max={MAX_RADIUS}
+                onCommit={(r) => setOutlineVertex(i, { radius: r })} />
+            </Flex>
+          </Card>
+        ))}
+      </Flex>
+
+      <Text strong style={{ display: 'block', margin: '12px 0 6px' }}>Chiều dài các cạnh</Text>
+      {edges.map((e, i) => (
+        <NumField key={i} label={`Cạnh ${i + 1}→${((i + 1) % n) + 1}`} unit="m" decimals={2} value={m(e.length)} min={0.3} max={60}
+          onCommit={(len) => setOutlineEdgeLength(i, mm(len))} />
+      ))}
+    </>
+  );
+}
+
 function RoomSection() {
+  const sz = useControlSize();
   const room = useScene((s) => s.scene.room);
+  const roomEdit = useUi((s) => s.roomEdit);
+  const setRoomEdit = useUi((s) => s.setRoomEdit);
   const layout = room.layout;
   const apply = (patch: Partial<RoomLayout>) => layout && applyRoomLayout({ ...layout, ...patch } as RoomLayout);
-  const lim = layout ? layoutLimits(layout) : null;
+  const lim = layout && layout.kind !== 'poly' ? layoutLimits(layout) : null;
   const toM = (r: [number, number]): [number, number] => [m(r[0]), m(r[1])];
 
   return (
@@ -54,10 +134,9 @@ function RoomSection() {
             hoverable
             role="button"
             tabIndex={0}
-            title={undefined}
             styles={{ body: { padding: 6, textAlign: 'center' } }}
-            onClick={() => applyRoomLayout(t.layout, t.height)}
-            onKeyDown={(e) => e.key === 'Enter' && applyRoomLayout(t.layout, t.height)}
+            onClick={() => applyRoomTemplate(t)}
+            onKeyDown={(e) => e.key === 'Enter' && applyRoomTemplate(t)}
           >
             <PolyThumb points={buildRoomPoints(t.layout)} />
             <div><Text style={{ fontSize: 12 }}>{t.name}</Text></div>
@@ -65,11 +144,22 @@ function RoomSection() {
         ))}
       </div>
 
-      <Title level={5} style={{ marginTop: 16 }}>Kích thước phòng</Title>
-      {!layout || !lim ? (
-        <Text type="secondary">Phòng tùy chỉnh. Chọn một mẫu ở trên để chỉnh bằng số.</Text>
-      ) : (
+      <Title level={5} style={{ marginTop: 16 }}>Hình dạng phòng</Title>
+      <Button
+        block
+        size={sz}
+        type={roomEdit ? 'primary' : 'default'}
+        icon={<EditOutlined />}
+        onClick={() => setRoomEdit(!roomEdit)}
+      >
+        {roomEdit ? 'Đang sửa trên 2D (bấm để thoát)' : 'Sửa hình phòng trên 2D'}
+      </Button>
+
+      {layout?.kind === 'poly' ? (
+        <PolygonEditor vertices={layout.vertices} />
+      ) : layout && lim ? (
         <>
+          <div style={{ height: 8 }} />
           <NumField label="Dài" unit="m" decimals={2} value={m(layout.width)} min={m(lim.width[0])} max={m(lim.width[1])}
             onCommit={(v) => apply({ width: mm(v) })} />
           <NumField label="Rộng" unit="m" decimals={2} value={m(layout.depth)} min={m(lim.depth[0])} max={m(lim.depth[1])}
@@ -94,10 +184,93 @@ function RoomSection() {
               options={[['top', 'Phía trên'], ['bottom', 'Phía dưới']]}
               onChange={(opening) => apply({ opening })} />
           )}
+          <Text type="secondary" style={{ display: 'block', fontSize: 12, margin: '6px 0' }}>
+            Muốn thêm đỉnh, cạnh xiên hoặc bo góc: chuyển sang vẽ tự do (giữ nguyên hình hiện tại).
+          </Text>
+          <Button size={sz} onClick={convertToPoly}>Chuyển sang vẽ tự do</Button>
         </>
+      ) : (
+        <Text type="secondary" style={{ display: 'block', marginTop: 6 }}>Phòng tùy chỉnh. Chọn một mẫu ở trên để bắt đầu.</Text>
       )}
+      <div style={{ height: 8 }} />
       <NumField label="Cao trần" unit="m" decimals={2} value={m(room.height)} min={2} max={5}
         onCommit={(v) => (layout ? applyRoomLayout(layout, mm(v)) : undefined)} />
+    </section>
+  );
+}
+
+/** Vách ngăn chia phòng: chặn nội thất, hiện ở 2D và 3D. */
+function PartitionsSection() {
+  const sz = useControlSize();
+  const room = useScene((s) => s.scene.room);
+  const sel = useUi((s) => s.selPartition);
+  const selectPartition = useUi((s) => s.selectPartition);
+  const parts = room.partitions ?? [];
+
+  return (
+    <section>
+      <Flex justify="space-between" align="center" style={{ marginTop: 16 }}>
+        <Title level={5} style={{ margin: 0 }}>Vách ngăn ({parts.length})</Title>
+        <Button
+          size={sz}
+          icon={<PlusOutlined />}
+          onClick={() => {
+            useUi.getState().setRoomEdit(true);
+            addPartition();
+          }}
+        >
+          Thêm vách
+        </Button>
+      </Flex>
+      <Text type="secondary" style={{ display: 'block', fontSize: 12, margin: '4px 0 6px' }}>
+        Vách chặn nội thất. Kéo hai đầu vách trên 2D (bật "Sửa hình phòng") hoặc nhập số.
+      </Text>
+      <Flex vertical gap={6}>
+        {parts.map((w, i) => (
+          <Card
+            key={w.id}
+            size="small"
+            styles={{ body: { padding: 6 } }}
+            style={sel === w.id ? { borderColor: '#d97706', boxShadow: '0 0 0 1px #d97706' } : undefined}
+            onClick={() => selectPartition(w.id)}
+          >
+            <Flex justify="space-between" align="center">
+              <Text strong style={{ fontSize: 12 }}>Vách {i + 1}</Text>
+              <Button
+                size={sz}
+                type="text"
+                danger
+                title="Xóa vách"
+                icon={<DeleteOutlined />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removePartition(w.id);
+                }}
+              />
+            </Flex>
+            <NumField label="Dài" unit="m" decimals={2} value={m(partitionLength(w))} min={0.3} max={60}
+              onCommit={(v) => setPartitionLength(w.id, mm(v))} />
+            <NumField label="Dày" unit="mm" value={w.thickness} min={MIN_THICKNESS} max={MAX_THICKNESS}
+              onCommit={(v) => updatePartition(w.id, { thickness: v })} />
+            <NumField label="Cao" unit="mm" value={w.height ?? room.height} min={100} max={room.height}
+              hint="Mặc định cao tới trần. Thấp hơn = vách lửng."
+              onCommit={(v) => updatePartition(w.id, { height: v === room.height ? undefined : v })} />
+            <Text type="secondary" style={{ fontSize: 12 }}>Hai đầu (m)</Text>
+            <Flex gap={4} style={{ marginTop: 2 }}>
+              <MiniNumField ariaLabel={`Vách ${i + 1} đầu A X`} prefix="Ax" unit="m" decimals={2} value={m(w.a.x)} min={-100} max={100}
+                onCommit={(v) => updatePartition(w.id, { a: { x: mm(v), y: w.a.y } })} />
+              <MiniNumField ariaLabel={`Vách ${i + 1} đầu A Y`} prefix="Ay" unit="m" decimals={2} value={m(w.a.y)} min={-100} max={100}
+                onCommit={(v) => updatePartition(w.id, { a: { x: w.a.x, y: mm(v) } })} />
+            </Flex>
+            <Flex gap={4} style={{ marginTop: 4 }}>
+              <MiniNumField ariaLabel={`Vách ${i + 1} đầu B X`} prefix="Bx" unit="m" decimals={2} value={m(w.b.x)} min={-100} max={100}
+                onCommit={(v) => updatePartition(w.id, { b: { x: mm(v), y: w.b.y } })} />
+              <MiniNumField ariaLabel={`Vách ${i + 1} đầu B Y`} prefix="By" unit="m" decimals={2} value={m(w.b.y)} min={-100} max={100}
+                onCommit={(v) => updatePartition(w.id, { b: { x: w.b.x, y: mm(v) } })} />
+            </Flex>
+          </Card>
+        ))}
+      </Flex>
     </section>
   );
 }
@@ -151,6 +324,7 @@ export function PropertiesPanel({ embedded = false }: { embedded?: boolean }) {
     <aside className={embedded ? 'panel props embedded' : 'panel props'}>
       <ModuleSection />
       <RoomSection />
+      <PartitionsSection />
       <UserTemplatesSection />
     </aside>
   );

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { redo, removeSelected, rotateSelected, undo } from '../scene/actions';
+import { redo, removeOutlineVertex, removePartition, removeSelected, rotateSelected, undo } from '../scene/actions';
 import { useScene } from '../scene/store';
 import { useLayout } from '../ui/layoutStore';
+import { useUi } from '../ui/store';
 import { WIDE_QUERY } from '../ui/useMedia';
 
 export function useShortcuts() {
@@ -22,14 +23,20 @@ export function useShortcuts() {
         rotateSelected();
       } else if (key === 'delete' || key === 'backspace') {
         e.preventDefault();
-        removeSelected();
+        const ui = useUi.getState();
+        if (ui.roomEdit && ui.selPartition) removePartition(ui.selPartition);
+        else if (ui.roomEdit && ui.selVertex !== null) removeOutlineVertex(ui.selVertex);
+        else if (!ui.roomEdit) removeSelected(); // đang sửa phòng thì không xóa nhầm nội thất
       } else if (!mod && (key === '[' || key === ']') && window.matchMedia(WIDE_QUERY).matches) {
         e.preventDefault();
         const layout = useLayout.getState();
         if (key === '[') layout.toggleLeft();
         else layout.toggleRight();
       } else if (key === 'escape') {
-        useScene.getState().select(null);
+        const ui = useUi.getState();
+        if (ui.roomEdit && (ui.selVertex !== null || ui.selPartition)) ui.selectVertex(null);
+        else if (ui.roomEdit) ui.setRoomEdit(false);
+        else useScene.getState().select(null);
       }
     };
     window.addEventListener('keydown', onKey);

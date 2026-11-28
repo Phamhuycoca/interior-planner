@@ -3,20 +3,18 @@ import { InputNumber, Typography } from 'antd';
 import { useUi } from './store';
 import { useControlSize } from './useMedia';
 
-interface Props {
-  label: string;
+interface Common {
   value: number; // theo đơn vị hiển thị
   unit: string;
   decimals?: number;
   min: number;
   max: number;
-  hint?: string;
   /** Trả về false nếu thay đổi bị từ chối: ô nhập sẽ quay về giá trị cũ. */
   onCommit: (v: number) => unknown;
 }
 
-export function NumField({ label, value, unit, decimals = 0, min, max, hint, onCommit }: Props) {
-  const sz = useControlSize();
+/** Nhập số: gõ tự do, chốt khi rời ô hoặc Enter; ngoài dải thì kẹp lại kèm thông báo. */
+function useNumberDraft({ value, unit, decimals = 0, min, max, onCommit }: Common) {
   const [draft, setDraft] = useState<number | null>(value);
   useEffect(() => setDraft(value), [value]);
 
@@ -29,9 +27,21 @@ export function NumField({ label, value, unit, decimals = 0, min, max, hint, onC
       useUi.getState().showToast(`Cho phép từ ${min.toFixed(decimals)} đến ${max.toFixed(decimals)} ${unit}`);
     }
     setDraft(clamped);
-    if (clamped !== value && onCommit(clamped) === false) setDraft(value);
+    // so với giá trị hiện tại ở cùng độ chính xác hiển thị, để chỉ rời ô (không sửa gì) thì không tạo thay đổi
+    if (clamped !== Math.round(value * f) / f && onCommit(clamped) === false) setDraft(value);
   };
+  return { draft, setDraft, commit, decimals };
+}
 
+interface Props extends Common {
+  label: string;
+  hint?: string;
+}
+
+export function NumField(props: Props) {
+  const { label, hint, unit } = props;
+  const sz = useControlSize();
+  const { draft, setDraft, commit, decimals } = useNumberDraft(props);
   return (
     <div className="field">
       <div className="field-row">
@@ -55,5 +65,25 @@ export function NumField({ label, value, unit, decimals = 0, min, max, hint, onC
         </Typography.Text>
       )}
     </div>
+  );
+}
+
+/** Ô nhập gọn (nhãn ngắn nằm trong ô) để xếp nhiều ô trên một hàng. */
+export function MiniNumField(props: Common & { prefix: string; ariaLabel: string }) {
+  const sz = useControlSize();
+  const { draft, setDraft, commit, decimals } = useNumberDraft(props);
+  return (
+    <InputNumber
+      size={sz}
+      aria-label={props.ariaLabel}
+      style={{ flex: 1, minWidth: 0 }}
+      controls={false}
+      value={draft}
+      precision={decimals}
+      prefix={props.prefix}
+      onChange={setDraft}
+      onBlur={commit}
+      onPressEnter={commit}
+    />
   );
 }

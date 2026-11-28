@@ -4,14 +4,19 @@ import { Layer, Line, Stage, Text } from 'react-konva';
 import type { KonvaEventObject, Node } from 'konva/lib/Node';
 import { useScene } from '../scene/store';
 import { computeSnap, isPlacementValid, roomBounds, type Guide } from '../scene/geometry';
-import { placeModule } from '../scene/actions';
+import { commitOutline, insertOutlineVertex, placeModule, updatePartition } from '../scene/actions';
+import {
+  moveVertex, nearestOnBoundary, outlineOf, roundOutline, snapVertex, validateOutline, validatePartition,
+} from '../scene/roomShape';
 import { DND_MIME, GRID, SNAP_PX } from '../scene/constants';
-import type { Placement } from '../scene/types';
+import type { OutlineVertex, Partition, Placement, Vec2 } from '../scene/types';
 import { useCatalog } from '../catalog/useCatalog';
 import { useUi } from '../ui/store';
+import { useMedia } from '../ui/useMedia';
 import { GridLines, type View } from './GridLines';
 import { ItemShape } from './ItemShape';
 import { pinchView, type PinchState } from './pinch';
+import { RoomEditLayer } from './RoomEditLayer';
 import { useElementSize } from './useElementSize';
 
 // Cho phép sự kiện chạm thứ hai đến Stage trong lúc đang kéo một module (cần cho thao tác hai ngón)
@@ -20,6 +25,13 @@ Konva.hitOnDragEnabled = true;
 const MIN_SCALE = 0.02;
 const MAX_SCALE = 1.5;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+interface EditDraft {
+  vertices?: OutlineVertex[]; // bản nháp khi đang kéo đỉnh phòng
+  partitions?: Partition[]; // bản nháp khi đang kéo đầu vách
+  valid: boolean;
+  guides: Guide[];
+}
 
 interface DragState {
   id: string;
@@ -36,6 +48,10 @@ export function Canvas2D() {
   const select = useScene((s) => s.select);
   const updateItem = useScene((s) => s.updateItem);
   const fitNonce = useUi((s) => s.fitNonce);
+  const roomEdit = useUi((s) => s.roomEdit);
+  const selVertex = useUi((s) => s.selVertex);
+  const selPartition = useUi((s) => s.selPartition);
+  const coarse = useMedia('(pointer: coarse)');
   const { byId } = useCatalog();
 
   const [wrapRef, size] = useElementSize<HTMLDivElement>();
@@ -44,8 +60,11 @@ export function Canvas2D() {
   const dragRef = useRef<DragState | null>(null); // bản sao đồng bộ, tránh closure cũ lúc dragEnd
   const pinchRef = useRef<PinchState | null>(null);
   const pinchingRef = useRef(false);
+  const [draft, setDraft] = useState<EditDraft | null>(null);
+  const draftRef = useRef<EditDraft | null>(null);
 
   const bounds = useMemo(() => roomBounds(room), [room]);
+  const baseVertices = useMemo(() => outlineOf(room), [room]);
   const hasSize = size.width > 0 && size.height > 0;
 
   const fit = useCallback(() => {
@@ -65,8 +84,16 @@ export function Canvas2D() {
   const fitRef = useRef(fit);
   fitRef.current = fit;
   const boundsKey = `${bounds.maxX - bounds.minX}x${bounds.maxY - bounds.minY}`;
+  const roomEditRef = useRef(roomEdit);
+  roomEditRef.current = roomEdit;
+  const lastNonce = useRef(fitNonce);
+  const fitted = useRef(false);
   useEffect(() => {
+    const requested = lastNonce.current !== fitNonce;
+    lastNonce.current = fitNonce;
+    if (roomEditRef.current && !requested && fitted.current) return; // đang chỉnh phòng: không để khung nhìn tự nhảy
     fitRef.current();
+    if (hasSize) fitted.current = true;
   }, [boundsKey, hasSize, fitNonce]);
 
   const validity = useMemo(() => {
@@ -76,6 +103,57 @@ export function Canvas2D() {
   }, [items, room]);
 
   const threshold = SNAP_PX / view.scale;
+  const baseParts = room.partitions ?? [];
+
+  // ----- chỉnh phòng: bản nháp khi kéo, chỉ ghi vào scene khi thả (một mốc undo) -----
+  const handleVertexMove = (i: number, pos: Vec2): Vec2 => {
+    const snapped = snapVertex(pos, baseVertices.filter((_, k) => k !== i), GRID, threshold);
+    const vertices = moveVertex(baseVertices, i, snapped);
+    const next: EditDraft = { vertices, valid: validateOutline(vertices) === null, guides: snapped.guides };
+    draftRef.current = next;
+    setDraft(next);
+    return { x: snapped.x, y: snapped.y };
+  };
+
+  const handleVertexCommit = (): boolean => {
+    const d = draftRef.current;
+    draftRef.current = null;
+    setDraft(null);
+    return d?.vertices ? commitOutline(d.vertices) : false; // sai thì commitOutline tự báo lỗi
+  };
+
+  const handlePartitionMove = (id: string, end: 'a' | 'b', pos: Vec2): Vec2 => {
+    const cur = baseParts.find((w) => w.id === id);
+    if (!cur) return pos;
+    const refs = [
+      ...baseVertices,
+      cur[end === 'a' ? 'b' : 'a'], // đầu còn lại: để vách thẳng hàng ngang/dọc
+      ...baseParts.filter((w) => w.id !== id).flatMap((w) => [w.a, w.b]),
+    ];
+    const snapped = snapVertex(pos, refs, GRID, threshold);
+    const wall = nearestOnBoundary(snapped, room.points);
+    const pt = wall && wall.dist <= threshold ? { x: Math.round(wall.point.x), y: Math.round(wall.point.y) } : snapped; // dính vào tường
+    const partitions = baseParts.map((w) => (w.id === id ? { ...w, [end]: { x: pt.x, y: pt.y } } : w));
+    const moved = partitions.find((w) => w.id === id)!;
+    const next: EditDraft = { partitions, valid: validatePartition(moved, room) === null, guides: snapped.guides };
+    draftRef.current = next;
+    setDraft(next);
+    return { x: pt.x, y: pt.y };
+  };
+
+  const handlePartitionCommit = (id: string, end: 'a' | 'b'): boolean => {
+    const d = draftRef.current;
+    draftRef.current = null;
+    setDraft(null);
+    const moved = d?.partitions?.find((w) => w.id === id);
+    if (!moved) return false;
+    return updatePartition(id, end === 'a' ? { a: moved.a } : { b: moved.b });
+  };
+
+  const clearSelection = () => {
+    select(null);
+    if (roomEditRef.current) useUi.getState().selectVertex(null);
+  };
 
   const handleDragMove = (item: Placement, node: Node) => {
     if (pinchingRef.current) {
@@ -174,7 +252,12 @@ export function Canvas2D() {
   const vy0 = -view.y / view.scale;
   const vy1 = (size.height - view.y) / view.scale;
 
-  const pts = room.points;
+  const pts = draft?.vertices ? roundOutline(draft.vertices) : room.points;
+  const shownVertices = draft?.vertices ?? baseVertices;
+  const shownParts = draft?.partitions ?? baseParts;
+  // nhãn kích thước theo cạnh gốc (không theo từng đoạn của cung bo góc)
+  const labelPts: Vec2[] = draft?.vertices ?? (room.layout?.kind === 'poly' ? room.layout.vertices : room.points);
+  const invalidDraft = draft !== null && !draft.valid;
   const fontSize = 12 / view.scale;
 
   return (
@@ -184,6 +267,11 @@ export function Canvas2D() {
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
     >
+      {roomEdit && (
+        <div className="edit-hint" role="status">
+          Đang sửa phòng: kéo ● để đổi hình, bấm ⊕ giữa cạnh để thêm đỉnh, chọn đỉnh/vách rồi nhấn Delete để xóa. Esc để thoát.
+        </div>
+      )}
       {hasSize && (
         <Stage
           width={size.width}
@@ -201,10 +289,10 @@ export function Canvas2D() {
             if (e.target === e.target.getStage()) setView((v) => ({ ...v, x: e.target.x(), y: e.target.y() }));
           }}
           onMouseDown={(e) => {
-            if (e.target === e.target.getStage()) select(null);
+            if (e.target === e.target.getStage()) clearSelection();
           }}
           onTouchStart={(e) => {
-            if (e.target === e.target.getStage()) select(null);
+            if (e.target === e.target.getStage()) clearSelection();
           }}
         >
           <Layer listening={false}>
@@ -216,13 +304,22 @@ export function Canvas2D() {
               points={pts.flatMap((p) => [p.x, p.y])}
               closed
               fill="#ffffff"
-              stroke="#374151"
+              stroke={invalidDraft ? '#dc2626' : '#374151'}
               strokeWidth={4}
               strokeScaleEnabled={false}
               lineJoin="miter"
             />
-            {pts.map((a, i) => {
-              const b = pts[(i + 1) % pts.length];
+            {shownParts.map((w) => (
+              <Line
+                key={w.id}
+                points={[w.a.x, w.a.y, w.b.x, w.b.y]}
+                stroke={roomEdit && w.id === selPartition ? '#f59e0b' : '#475569'}
+                strokeWidth={w.thickness}
+                lineCap="butt"
+              />
+            ))}
+            {labelPts.map((a, i) => {
+              const b = labelPts[(i + 1) % labelPts.length];
               const dx = b.x - a.x;
               const dy = b.y - a.y;
               const len = Math.hypot(dx, dy);
@@ -246,7 +343,7 @@ export function Canvas2D() {
             })}
           </Layer>
 
-          <Layer>
+          <Layer listening={!roomEdit} opacity={roomEdit ? 0.45 : 1}>
             {items.map((it) => {
               const dragging = drag?.id === it.id;
               return (
@@ -265,8 +362,30 @@ export function Canvas2D() {
             })}
           </Layer>
 
+          {roomEdit && (
+            <Layer>
+              <RoomEditLayer
+                vertices={shownVertices}
+                partitions={shownParts}
+                scale={view.scale}
+                handlePx={coarse ? 12 : 8}
+                selVertex={selVertex}
+                selPartition={selPartition}
+                onSelectVertex={(i) => useUi.getState().selectVertex(i)}
+                onSelectPartition={(id) => useUi.getState().selectPartition(id)}
+                onVertexMove={handleVertexMove}
+                onVertexCommit={handleVertexCommit}
+                onInsert={(i) => {
+                  if (insertOutlineVertex(i)) useUi.getState().selectVertex(i + 1);
+                }}
+                onPartitionMove={handlePartitionMove}
+                onPartitionCommit={handlePartitionCommit}
+              />
+            </Layer>
+          )}
+
           <Layer listening={false}>
-            {drag?.guides.map((g, i) => (
+            {(drag?.guides ?? draft?.guides)?.map((g, i) => (
               <Line
                 key={i}
                 points={g.axis === 'x' ? [g.value, vy0, g.value, vy1] : [vx0, g.value, vx1, g.value]}

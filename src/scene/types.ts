@@ -10,8 +10,23 @@ export interface Opening {
   sill: number; // độ cao so với sàn
 }
 
+/** Đỉnh của phòng vẽ tự do (mm). `radius` > 0 thì bo tròn góc tại đỉnh này. */
+export interface OutlineVertex extends Vec2 {
+  radius?: number;
+}
+
+/** Vách ngăn: đoạn tường dày nằm trong phòng, chặn nội thất. */
+export interface Partition {
+  id: string;
+  a: Vec2;
+  b: Vec2;
+  thickness: number; // mm
+  height?: number; // mm; thiếu = cao tới trần
+}
+
 /** Tham số hình dạng phòng (mm). Từ đây sinh ra đa giác sàn; thiếu thì là phòng tùy chỉnh. */
 export type RoomLayout =
+  | { kind: 'poly'; vertices: OutlineVertex[] } // phòng vẽ tự do: số đỉnh bất kỳ, cạnh xiên, bo góc
   | { kind: 'rect'; width: number; depth: number }
   | {
       kind: 'L';
@@ -32,6 +47,7 @@ export type RoomLayout =
 
 export interface Room {
   layout?: RoomLayout;
+  partitions?: Partition[];
   points: Vec2[]; // đa giác sàn, theo chiều kim đồng hồ (hệ y hướng xuống)
   height: number; // chiều cao trần
   openings: Opening[];

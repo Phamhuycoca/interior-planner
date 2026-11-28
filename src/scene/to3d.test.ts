@@ -61,3 +61,30 @@ describe('wallTransform', () => {
     expect(wallTransform(rect[0], rect[1], 1).length).toBeCloseTo(4, 9);
   });
 });
+
+import { partitionTransform } from './to3d';
+
+describe('partitionTransform', () => {
+  it('đổi mm -> m, tâm ở giữa, cao tới trần nếu không chỉ định', () => {
+    const t = partitionTransform({ a: { x: 1000, y: 2000 }, b: { x: 3000, y: 2000 }, thickness: 100 }, 2700);
+    expect(t.length).toBeCloseTo(2, 9);
+    expect(t.thickness).toBeCloseTo(0.1, 9);
+    expect(t.height).toBeCloseTo(2.7, 9);
+    expect(t.position[0]).toBeCloseTo(2, 9);
+    expect(t.position[1]).toBeCloseTo(1.35, 9);
+    expect(t.position[2]).toBeCloseTo(2, 9);
+  });
+  it('trục dài của hộp chạy từ đầu a sang đầu b (mọi hướng)', () => {
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-2, 1]]) {
+      const t = partitionTransform({ a: { x: 0, y: 0 }, b: { x: dx * 1000, y: dy * 1000 }, thickness: 100 }, 2700);
+      // trục x cục bộ sau khi xoay quanh Y một góc φ: (cosφ, -sinφ) trên (x, z)
+      const dir = [Math.cos(t.rotationY), -Math.sin(t.rotationY)];
+      const len = Math.hypot(dx, dy);
+      expect(dir[0]).toBeCloseTo(dx / len, 9);
+      expect(dir[1]).toBeCloseTo(dy / len, 9);
+    }
+  });
+  it('vách lửng có chiều cao riêng', () => {
+    expect(partitionTransform({ a: { x: 0, y: 0 }, b: { x: 1000, y: 0 }, thickness: 100, height: 1000 }, 2700).height).toBeCloseTo(1, 9);
+  });
+});

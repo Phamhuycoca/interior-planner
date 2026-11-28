@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { pointInPolygon } from './geometry';
-import { buildRoomPoints, layoutLimits, normalizeLayout, ROOM_TEMPLATES } from './roomTemplates';
+import { buildRoomPoints, layoutLimits, normalizeLayout, ROOM_TEMPLATES, validateLayout } from './roomTemplates';
+import { isSimplePolygon } from './polygon';
+import { validatePartition } from './roomShape';
 import { polygonSign } from './to3d';
 import type { RoomLayout, Vec2 } from './types';
 
@@ -10,16 +12,30 @@ const axisAligned = (pts: Vec2[]) =>
   pts.every((a, i) => { const b = pts[(i + 1) % pts.length]; return (a.x === b.x) !== (a.y === b.y); });
 
 describe('buildRoomPoints', () => {
-  it('mọi mẫu: đi theo chiều kim đồng hồ, tường song song trục, diện tích đúng', () => {
+  it('mọi mẫu: đi theo chiều kim đồng hồ, cạnh thẳng, đơn giản, diện tích hợp lý', () => {
     for (const t of ROOM_TEMPLATES) {
       const pts = buildRoomPoints(t.layout);
-      const l = normalizeLayout(t.layout);
       expect(polygonSign(pts)).toBe(1);
-      expect(axisAligned(pts)).toBe(true);
-      const cut = l.kind === 'rect' ? 0 : l.notchWidth * l.notchDepth;
-      expect(area(pts)).toBe(l.width * l.depth - cut);
-      expect(Math.max(...pts.map((p) => p.x))).toBe(l.width);
-      expect(Math.max(...pts.map((p) => p.y))).toBe(l.depth);
+      expect(isSimplePolygon(pts)).toBe(true);
+      expect(validateLayout(t.layout)).toBeNull();
+      const l = normalizeLayout(t.layout);
+      if (l.kind === 'poly') {
+        expect(pts.length).toBeGreaterThanOrEqual(l.vertices.length);
+        expect(area(pts)).toBeGreaterThan(2_000_000);
+      } else {
+        expect(axisAligned(pts)).toBe(true);
+        const cut = l.kind === 'rect' ? 0 : l.notchWidth * l.notchDepth;
+        expect(area(pts)).toBe(l.width * l.depth - cut);
+        expect(Math.max(...pts.map((p) => p.x))).toBe(l.width);
+        expect(Math.max(...pts.map((p) => p.y))).toBe(l.depth);
+      }
+    }
+  });
+
+  it('vách ngăn của mẫu nằm trong phòng của mẫu', () => {
+    for (const t of ROOM_TEMPLATES.filter((x) => x.partitions)) {
+      const pts = buildRoomPoints(t.layout);
+      for (const w of t.partitions!) expect(validatePartition({ ...w, id: 'x' }, { points: pts })).toBeNull();
     }
   });
 
@@ -64,7 +80,10 @@ describe('normalizeLayout', () => {
     expect(l.kind === 'U' && l.notchWidth).toBe(4000);
   });
   it('idempotent trên các mẫu có sẵn', () => {
-    for (const t of ROOM_TEMPLATES) expect(normalizeLayout(t.layout)).toEqual(t.layout);
+    for (const t of ROOM_TEMPLATES) {
+      const once = normalizeLayout(t.layout);
+      expect(normalizeLayout(once)).toEqual(once);
+    }
   });
   it('layoutLimits khớp normalize', () => {
     const l: RoomLayout = { kind: 'L', width: 6000, depth: 5000, notchWidth: 2500, notchDepth: 2000, corner: 'br' };

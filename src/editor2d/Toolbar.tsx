@@ -1,7 +1,7 @@
 import { useStore } from 'zustand';
 import { Badge, Button, Divider, Segmented, Tooltip } from 'antd';
 import {
-  AimOutlined, AppstoreOutlined, DeleteOutlined, RedoOutlined, RotateRightOutlined, SettingOutlined, UndoOutlined,
+  AimOutlined, AppstoreOutlined, DeleteOutlined, EditOutlined, RedoOutlined, RotateRightOutlined, SettingOutlined, UndoOutlined,
 } from '@ant-design/icons';
 import { redo, removeSelected, rotateSelected, undo } from '../scene/actions';
 import { useScene } from '../scene/store';
@@ -21,6 +21,8 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
   const canUndo = useStore(useScene.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useScene.temporal, (s) => s.futureStates.length > 0);
   const requestFit = useUi((s) => s.requestFit);
+  const roomEdit = useUi((s) => s.roomEdit);
+  const setRoomEdit = useUi((s) => s.setRoomEdit);
   const viewMode = useUi((s) => s.viewMode);
   const setViewMode = useUi((s) => s.setViewMode);
 
@@ -73,6 +75,18 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
       <Tooltip title="Vừa khung">
         <Button icon={<AimOutlined />} onClick={requestFit} aria-label="Vừa khung">
           <span className="btn-label">Vừa khung</span>
+        </Button>
+      </Tooltip>
+      <Tooltip title="Sửa hình phòng và vách ngăn: kéo đỉnh, bấm dấu + giữa cạnh để thêm đỉnh">
+        <Button
+          type={roomEdit ? 'primary' : 'default'}
+          ghost={roomEdit}
+          icon={<EditOutlined />}
+          onClick={() => setRoomEdit(!roomEdit)}
+          aria-label="Sửa hình phòng"
+          aria-pressed={roomEdit}
+        >
+          <span className="btn-label">Sửa phòng</span>
         </Button>
       </Tooltip>
       <span className="toolbar-right">
