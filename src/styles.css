@@ -73,3 +73,5 @@ html, body, #root { overflow: hidden; }
 .side.collapsed { visibility: hidden; transition: visibility 0s .2s; } /* ẩn hẳn sau khi trượt xong: không còn nhận phím Tab */
 .toolbar-right { margin-left: auto; padding-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .app, .side { transition: none !important; } }
+
+.edit-hint { position: absolute; z-index: 5; left: 12px; right: 12px; top: 10px; padding: 6px 10px; border-radius: 6px; background: rgba(15,118,110,.92); color: #fff; font-size: 12px; pointer-events: none; }

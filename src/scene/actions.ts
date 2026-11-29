@@ -2,10 +2,16 @@ import { nanoid } from 'nanoid';
 import { useScene } from './store';
 import { useUi } from '../ui/store';
 import { GRID } from './constants';
-import { computeSnap, findFreeSpot, footprint, isPlacementValid, normalizeRotation } from './geometry';
+import {
+  alignToWall, computeSnap, findFreeSpot, footprint, isPlacementValid, normalizeRotation, roomBounds,
+} from './geometry';
 import { findModule } from '../catalog/useCatalog';
-import { buildRoomPoints, normalizeLayout } from './roomTemplates';
-import type { CatalogModule, Placement, Room, RoomLayout, Vec2 } from './types';
+import { buildRoomPoints, normalizeLayout, validateLayout, type RoomTemplate } from './roomTemplates';
+import {
+  DEFAULT_THICKNESS, insertVertex, longestChord, MAX_PARTITIONS, MIN_PARTITION, outlineOf, partitionLength,
+  removeVertex, setEdgeLength, validatePartition,
+} from './roomShape';
+import type { CatalogModule, OutlineVertex, Partition, Placement, Room, RoomLayout, Vec2 } from './types';
 import type { UserTemplate } from './userTemplates';
 
 export function createPlacement(m: CatalogModule, at: Vec2): Placement {
@@ -25,27 +31,84 @@ export function createPlacement(m: CatalogModule, at: Vec2): Placement {
 export function placeModule(m: CatalogModule, at: Vec2, threshold: number): boolean {
   const { scene, addItem } = useScene.getState();
   const base = createPlacement(m, at);
-  const snapped = computeSnap(base, scene.room, scene.items, { grid: GRID, threshold });
-  const spot = findFreeSpot({ ...base, x: snapped.x, y: snapped.y }, scene.room, scene.items);
+  const snapped = computeSnap(base, scene.room, scene.items, {
+    grid: GRID,
+    threshold,
+    alignWalls: useUi.getState().alignWalls,
+  });
+  const placed = { ...base, x: snapped.x, y: snapped.y, rotation: snapped.rotation }; // thả gần tường xiên thì tự song song tường
+  const spot = findFreeSpot(placed, scene.room, scene.items);
   if (!spot) {
     useUi.getState().showToast('Không còn chỗ trống cho module này');
     return false;
   }
-  addItem({ ...base, ...spot });
+  addItem({ ...placed, ...spot });
   return true;
 }
 
-export function rotateSelected(): void {
-  const { scene, selectedId, updateItem } = useScene.getState();
-  const it = scene.items.find((i) => i.id === selectedId);
-  if (!it) return;
-  const next = { ...it, rotation: normalizeRotation(it.rotation + 90) };
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/**
+ * Đặt góc xoay cho module (độ, bất kỳ). 'relocate': nếu góc mới làm chạm tường/module khác thì dời tới chỗ trống
+ * gần nhất; 'strict': từ chối (dùng khi kéo tay nắm xoay: sai thì giữ nguyên góc cũ).
+ */
+export function setItemRotation(id: string, deg: number, mode: 'relocate' | 'strict' = 'relocate'): boolean {
+  const { scene, updateItem } = useScene.getState();
+  const it = scene.items.find((i) => i.id === id);
+  if (!it) return false;
+  const toast = useUi.getState().showToast;
+  const next = { ...it, rotation: round2(normalizeRotation(deg)) };
+  if (mode === 'strict') {
+    if (!isPlacementValid(next, scene.room, scene.items)) {
+      toast('Góc này làm module chạm tường hoặc module khác');
+      return false;
+    }
+    updateItem(id, { rotation: next.rotation });
+    return true;
+  }
   const spot = findFreeSpot(next, scene.room, scene.items);
   if (!spot) {
-    useUi.getState().showToast('Không đủ chỗ để xoay');
-    return;
+    toast('Không đủ chỗ để xoay');
+    return false;
   }
-  updateItem(it.id, { rotation: next.rotation, x: spot.x, y: spot.y });
+  updateItem(id, { rotation: next.rotation, x: spot.x, y: spot.y });
+  return true;
+}
+
+export function rotateSelectedBy(delta: number): void {
+  const { scene, selectedId } = useScene.getState();
+  const it = scene.items.find((i) => i.id === selectedId);
+  if (it) setItemRotation(it.id, it.rotation + delta);
+}
+
+export const rotateSelected = () => rotateSelectedBy(90);
+
+/** Ghi vị trí + góc xoay mới (kéo thả, kéo tay nắm xoay). Không hợp lệ thì từ chối. Một mốc hoàn tác. */
+export function commitItemTransform(id: string, t: { x: number; y: number; rotation: number }): boolean {
+  const { scene, updateItem } = useScene.getState();
+  const it = scene.items.find((i) => i.id === id);
+  if (!it) return false;
+  const next = { ...it, x: t.x, y: t.y, rotation: round2(normalizeRotation(t.rotation)) };
+  if (!isPlacementValid(next, scene.room, scene.items)) {
+    useUi.getState().showToast('Vị trí không hợp lệ (va chạm hoặc ra ngoài phòng)');
+    return false;
+  }
+  updateItem(id, { x: next.x, y: next.y, rotation: next.rotation });
+  return true;
+}
+
+/** Căn module đang chọn song song và sát bức tường (hoặc vách) gần nhất, trong tầm 2 m. */
+export function alignSelectedToWall(): boolean {
+  const { scene, selectedId } = useScene.getState();
+  const it = scene.items.find((i) => i.id === selectedId);
+  if (!it) return false;
+  const toast = useUi.getState().showToast;
+  const al = alignToWall(it, scene.room, 2000);
+  if (!al) {
+    toast('Không có tường nào gần module này');
+    return false;
+  }
+  return commitItemTransform(it.id, { x: al.x, y: al.y, rotation: al.rotation });
 }
 
 export function removeSelected(): void {
@@ -89,19 +152,185 @@ const relocationNote = ({ moved, stuck }: { moved: number; stuck: number }) =>
       ? `Đã dời ${moved} module vào trong phòng`
       : '';
 
-export function applyRoomLayout(layout: RoomLayout, height?: number): void {
+const withPartitions = (room: Room, partitions: Partition[]): Room => {
+  const { partitions: _old, ...rest } = room;
+  return partitions.length ? { ...rest, partitions } : rest;
+};
+
+const joinNotes = (...notes: (string | false | undefined)[]) => notes.filter(Boolean).join(' · ');
+
+/**
+ * Đổi hình dạng/kích thước phòng. Hình dạng sai (tự cắt, cạnh quá ngắn...) bị từ chối, trả về false.
+ * Vách ngăn còn nằm trong phòng mới thì giữ, ngoài phòng thì bỏ.
+ */
+export function applyRoomLayout(layout: RoomLayout, height?: number): boolean {
   const { scene } = useScene.getState();
   const norm = normalizeLayout(layout);
+  const err = validateLayout(norm);
+  if (err) {
+    useUi.getState().showToast(err);
+    return false;
+  }
   const points = buildRoomPoints(norm);
-  const result = applyRoom({
-    ...scene.room,
-    layout: norm,
-    points,
-    height: height ?? scene.room.height,
-    openings: points.length === scene.room.points.length ? scene.room.openings : [],
-  });
+  const all = scene.room.partitions ?? [];
+  const kept = all.filter((p) => validatePartition(p, { points }) === null);
+  const result = applyRoom(
+    withPartitions(
+      {
+        ...scene.room,
+        layout: norm,
+        points,
+        height: height ?? scene.room.height,
+        openings: points.length === scene.room.points.length ? scene.room.openings : [],
+      },
+      kept,
+    ),
+  );
+  const note = joinNotes(relocationNote(result), kept.length < all.length && `Đã bỏ ${all.length - kept.length} vách ngăn nằm ngoài phòng mới`);
+  if (note) useUi.getState().showToast(note);
+  return true;
+}
+
+/** Áp dụng mẫu phòng có sẵn (kèm vách ngăn của mẫu, nếu có). */
+export function applyRoomTemplate(t: RoomTemplate): void {
+  const norm = normalizeLayout(t.layout);
+  const points = buildRoomPoints(norm);
+  const partitions = (t.partitions ?? []).map((p) => ({ ...p, id: nanoid(8) }));
+  const result = applyRoom(
+    withPartitions({ layout: norm, points, height: t.height, openings: [] }, partitions),
+  );
   const note = relocationNote(result);
   if (note) useUi.getState().showToast(note);
+}
+
+// ---------- sửa hình phòng theo đỉnh ----------
+
+/** Áp dụng danh sách đỉnh mới (phòng vẽ tự do). Phòng đang là mẫu tham số sẽ chuyển sang vẽ tự do. */
+export function commitOutline(vertices: OutlineVertex[]): boolean {
+  return applyRoomLayout({ kind: 'poly', vertices });
+}
+
+export function convertToPoly(): void {
+  const { room } = useScene.getState().scene;
+  if (room.layout?.kind !== 'poly') commitOutline(outlineOf(room));
+}
+
+export function insertOutlineVertex(edgeIndex: number): boolean {
+  const vs = outlineOf(useScene.getState().scene.room);
+  if (!vs[edgeIndex]) return false;
+  return commitOutline(insertVertex(vs, edgeIndex));
+}
+
+export function removeOutlineVertex(i: number): boolean {
+  const vs = outlineOf(useScene.getState().scene.room);
+  if (vs.length <= 3) {
+    useUi.getState().showToast('Phòng cần ít nhất 3 đỉnh');
+    return false;
+  }
+  const ok = commitOutline(removeVertex(vs, i));
+  if (ok) useUi.getState().selectVertex(null);
+  return ok;
+}
+
+export function setOutlineVertex(i: number, patch: Partial<OutlineVertex>): boolean {
+  const vs = outlineOf(useScene.getState().scene.room);
+  if (!vs[i]) return false;
+  return commitOutline(vs.map((v, k) => (k === i ? { ...v, ...patch } : v)));
+}
+
+export function setOutlineEdgeLength(i: number, length: number): boolean {
+  const vs = outlineOf(useScene.getState().scene.room);
+  if (!vs[i]) return false;
+  return commitOutline(setEdgeLength(vs, i, length));
+}
+
+// ---------- vách ngăn ----------
+
+const roundPt = (p: Vec2): Vec2 => ({ x: Math.round(p.x), y: Math.round(p.y) });
+
+/** Thêm một vách ngang chia đôi phòng (từ tường này sang tường kia); sau đó kéo hai đầu để chỉnh. */
+export function addPartition(): string | null {
+  const { scene } = useScene.getState();
+  const toast = useUi.getState().showToast;
+  const existing = scene.room.partitions ?? [];
+  if (existing.length >= MAX_PARTITIONS) {
+    toast(`Tối đa ${MAX_PARTITIONS} vách ngăn`);
+    return null;
+  }
+  const b = roomBounds(scene.room);
+  const cy = (b.minY + b.maxY) / 2;
+  let pick: { y: number; x1: number; x2: number } | null = null;
+  for (const f of [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3]) {
+    const y = Math.round(cy + f * (b.maxY - b.minY));
+    const chord = longestChord(scene.room.points, y);
+    if (chord && chord.x2 - chord.x1 > MIN_PARTITION * 2) {
+      pick = { y, x1: chord.x1, x2: chord.x2 };
+      break;
+    }
+  }
+  if (!pick) {
+    toast('Không tìm được chỗ đặt vách ngăn');
+    return null;
+  }
+  const p: Partition = {
+    id: nanoid(8),
+    a: roundPt({ x: pick.x1, y: pick.y }),
+    b: roundPt({ x: pick.x2, y: pick.y }),
+    thickness: DEFAULT_THICKNESS,
+  };
+  const err = validatePartition(p, scene.room);
+  if (err) {
+    toast(err);
+    return null;
+  }
+  const note = relocationNote(applyRoom(withPartitions(scene.room, [...existing, p])));
+  if (note) toast(note);
+  useUi.getState().selectPartition(p.id);
+  return p.id;
+}
+
+export type PartitionPatch = Partial<Omit<Partition, 'id'>>;
+
+/** Sửa vách (đầu, độ dày, chiều cao). Sai thì từ chối và trả về false. Nội thất vướng vách được dời đi. */
+export function updatePartition(id: string, patch: PartitionPatch): boolean {
+  const { scene } = useScene.getState();
+  const toast = useUi.getState().showToast;
+  const cur = (scene.room.partitions ?? []).find((p) => p.id === id);
+  if (!cur) return false;
+  const next: Partition = {
+    ...cur,
+    ...patch,
+    a: patch.a ? roundPt(patch.a) : cur.a,
+    b: patch.b ? roundPt(patch.b) : cur.b,
+    thickness: patch.thickness !== undefined ? Math.round(patch.thickness) : cur.thickness,
+  };
+  const err = validatePartition(next, scene.room);
+  if (err) {
+    toast(err);
+    return false;
+  }
+  const result = applyRoom(
+    withPartitions(scene.room, (scene.room.partitions ?? []).map((p) => (p.id === id ? next : p))),
+  );
+  const note = relocationNote(result);
+  if (note) toast(note);
+  return true;
+}
+
+/** Đổi chiều dài vách bằng cách dời đầu b dọc theo vách. */
+export function setPartitionLength(id: string, length: number): boolean {
+  const cur = (useScene.getState().scene.room.partitions ?? []).find((p) => p.id === id);
+  const len = cur ? partitionLength(cur) : 0;
+  if (!cur || len === 0) return false;
+  const k = length / len;
+  return updatePartition(id, { b: { x: cur.a.x + (cur.b.x - cur.a.x) * k, y: cur.a.y + (cur.b.y - cur.a.y) * k } });
+}
+
+export function removePartition(id: string): void {
+  const { scene } = useScene.getState();
+  const rest = (scene.room.partitions ?? []).filter((p) => p.id !== id);
+  applyRoom(withPartitions(scene.room, rest));
+  useUi.getState().selectPartition(null);
 }
 
 /** Áp dụng mẫu của người dùng. Mẫu có nội thất thì thay toàn bộ; mẫu chỉ có phòng thì giữ nội thất hiện tại. */

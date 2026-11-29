@@ -64,17 +64,19 @@ describe('parseTemplates', () => {
     expect(parseTemplates(many)).toHaveLength(MAX_TEMPLATES);
   });
 
-  it('lọc module sai: kích thước âm, tọa độ vô hạn; làm tròn góc xoay về bội 90', () => {
+  it('lọc module sai: kích thước âm, tọa độ vô hạn; giữ góc xoay bất kỳ (chuẩn hóa về 0–360, 2 chữ số thập phân)', () => {
     const base = makeTemplate('x', emptyScene(), false);
     const items = [
       item,
       { ...item, id: 'bad1', width: -5 },
       { ...item, id: 'bad2', x: Infinity },
       { ...item, id: 'bad3', moduleId: 7 },
-      { ...item, id: 'rot', rotation: 100 },
+      { ...item, id: 'rot', rotation: 370.456 },
+      { ...item, id: 'neg', rotation: -45 },
     ];
     const out = parseTemplates([{ ...base, items }]);
-    expect(out[0].items.map((i) => i.id)).toEqual(['i1', 'rot']);
-    expect(out[0].items[1].rotation).toBe(90);
+    expect(out[0].items.map((i) => i.id)).toEqual(['i1', 'rot', 'neg']);
+    expect(out[0].items[1].rotation).toBe(10.46);
+    expect(out[0].items[2].rotation).toBe(315);
   });
 });

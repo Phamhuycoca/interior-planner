@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { polygonSign, wallTransform, MM } from '../scene/to3d';
+import { MM, partitionTransform, polygonSign, wallTransform } from '../scene/to3d';
 import type { Room } from '../scene/types';
 
 export function RoomMesh({ room }: { room: Room }) {
@@ -27,6 +27,15 @@ export function RoomMesh({ room }: { room: Room }) {
           <mesh key={i} position={[w.center[0], H / 2, w.center[1]]} rotation={[0, w.rotationY, 0]} receiveShadow>
             <planeGeometry args={[w.length, H]} />
             <meshStandardMaterial color="#f5f5f4" roughness={1} />
+          </mesh>
+        );
+      })}
+      {(room.partitions ?? []).map((w) => {
+        const t = partitionTransform(w, room.height);
+        return (
+          <mesh key={w.id} position={t.position} rotation={[0, t.rotationY, 0]} castShadow receiveShadow>
+            <boxGeometry args={[t.length, t.height, t.thickness]} />
+            <meshStandardMaterial color="#e7e5e4" roughness={1} />
           </mesh>
         );
       })}

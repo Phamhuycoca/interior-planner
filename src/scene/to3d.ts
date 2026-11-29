@@ -39,3 +39,17 @@ export function wallTransform(a: Vec2, b: Vec2, sign: 1 | -1) {
     rotationY: Math.atan2(-nx, -nz), // plane +Z quay về phía trong phòng
   };
 }
+
+/** Khối hộp của vách ngăn trong 3D: tâm, kích thước, góc xoay quanh trục Y. */
+export function partitionTransform(p: { a: Vec2; b: Vec2; thickness: number; height?: number }, roomHeight: number) {
+  const dx = p.b.x - p.a.x;
+  const dy = p.b.y - p.a.y;
+  const height = (p.height ?? roomHeight) * MM;
+  return {
+    length: Math.hypot(dx, dy) * MM,
+    thickness: p.thickness * MM,
+    height,
+    position: [((p.a.x + p.b.x) / 2) * MM, height / 2, ((p.a.y + p.b.y) / 2) * MM] as [number, number, number],
+    rotationY: -Math.atan2(dy, dx), // trục x cục bộ của hộp chạy từ a sang b
+  };
+}
