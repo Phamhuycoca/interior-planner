@@ -7,6 +7,8 @@ interface UiState {
   viewMode: ViewMode;
   setViewMode: (m: ViewMode) => void;
   fitNonce: number;
+  alignWalls: boolean; // tự xoay song song và sát tường (kể cả tường xiên) khi kéo module
+  setAlignWalls: (on: boolean) => void;
   roomEdit: boolean; // chế độ sửa hình dạng phòng và vách ngăn trên 2D
   selVertex: number | null;
   selPartition: string | null;
@@ -22,6 +24,8 @@ export const useUi = create<UiState>()((set) => ({
   viewMode: 'split',
   setViewMode: (viewMode) => set({ viewMode }),
   fitNonce: 0,
+  alignWalls: true,
+  setAlignWalls: (alignWalls) => set({ alignWalls }),
   roomEdit: false,
   selVertex: null,
   selPartition: null,

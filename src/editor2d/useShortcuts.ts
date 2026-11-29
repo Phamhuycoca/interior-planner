@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { redo, removeOutlineVertex, removePartition, removeSelected, rotateSelected, undo } from '../scene/actions';
+import { redo, removeOutlineVertex, removePartition, removeSelected, rotateSelectedBy, undo } from '../scene/actions';
 import { useScene } from '../scene/store';
 import { useLayout } from '../ui/layoutStore';
 import { useUi } from '../ui/store';
@@ -20,7 +20,7 @@ export function useShortcuts() {
         e.preventDefault();
         redo();
       } else if (!mod && key === 'r') {
-        rotateSelected();
+        rotateSelectedBy(e.shiftKey ? -90 : 90);
       } else if (key === 'delete' || key === 'backspace') {
         e.preventDefault();
         const ui = useUi.getState();

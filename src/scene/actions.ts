@@ -2,7 +2,9 @@ import { nanoid } from 'nanoid';
 import { useScene } from './store';
 import { useUi } from '../ui/store';
 import { GRID } from './constants';
-import { computeSnap, findFreeSpot, footprint, isPlacementValid, normalizeRotation, roomBounds } from './geometry';
+import {
+  alignToWall, computeSnap, findFreeSpot, footprint, isPlacementValid, normalizeRotation, roomBounds,
+} from './geometry';
 import { findModule } from '../catalog/useCatalog';
 import { buildRoomPoints, normalizeLayout, validateLayout, type RoomTemplate } from './roomTemplates';
 import {
@@ -29,27 +31,84 @@ export function createPlacement(m: CatalogModule, at: Vec2): Placement {
 export function placeModule(m: CatalogModule, at: Vec2, threshold: number): boolean {
   const { scene, addItem } = useScene.getState();
   const base = createPlacement(m, at);
-  const snapped = computeSnap(base, scene.room, scene.items, { grid: GRID, threshold });
-  const spot = findFreeSpot({ ...base, x: snapped.x, y: snapped.y }, scene.room, scene.items);
+  const snapped = computeSnap(base, scene.room, scene.items, {
+    grid: GRID,
+    threshold,
+    alignWalls: useUi.getState().alignWalls,
+  });
+  const placed = { ...base, x: snapped.x, y: snapped.y, rotation: snapped.rotation }; // thả gần tường xiên thì tự song song tường
+  const spot = findFreeSpot(placed, scene.room, scene.items);
   if (!spot) {
     useUi.getState().showToast('Không còn chỗ trống cho module này');
     return false;
   }
-  addItem({ ...base, ...spot });
+  addItem({ ...placed, ...spot });
   return true;
 }
 
-export function rotateSelected(): void {
-  const { scene, selectedId, updateItem } = useScene.getState();
-  const it = scene.items.find((i) => i.id === selectedId);
-  if (!it) return;
-  const next = { ...it, rotation: normalizeRotation(it.rotation + 90) };
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/**
+ * Đặt góc xoay cho module (độ, bất kỳ). 'relocate': nếu góc mới làm chạm tường/module khác thì dời tới chỗ trống
+ * gần nhất; 'strict': từ chối (dùng khi kéo tay nắm xoay: sai thì giữ nguyên góc cũ).
+ */
+export function setItemRotation(id: string, deg: number, mode: 'relocate' | 'strict' = 'relocate'): boolean {
+  const { scene, updateItem } = useScene.getState();
+  const it = scene.items.find((i) => i.id === id);
+  if (!it) return false;
+  const toast = useUi.getState().showToast;
+  const next = { ...it, rotation: round2(normalizeRotation(deg)) };
+  if (mode === 'strict') {
+    if (!isPlacementValid(next, scene.room, scene.items)) {
+      toast('Góc này làm module chạm tường hoặc module khác');
+      return false;
+    }
+    updateItem(id, { rotation: next.rotation });
+    return true;
+  }
   const spot = findFreeSpot(next, scene.room, scene.items);
   if (!spot) {
-    useUi.getState().showToast('Không đủ chỗ để xoay');
-    return;
+    toast('Không đủ chỗ để xoay');
+    return false;
   }
-  updateItem(it.id, { rotation: next.rotation, x: spot.x, y: spot.y });
+  updateItem(id, { rotation: next.rotation, x: spot.x, y: spot.y });
+  return true;
+}
+
+export function rotateSelectedBy(delta: number): void {
+  const { scene, selectedId } = useScene.getState();
+  const it = scene.items.find((i) => i.id === selectedId);
+  if (it) setItemRotation(it.id, it.rotation + delta);
+}
+
+export const rotateSelected = () => rotateSelectedBy(90);
+
+/** Ghi vị trí + góc xoay mới (kéo thả, kéo tay nắm xoay). Không hợp lệ thì từ chối. Một mốc hoàn tác. */
+export function commitItemTransform(id: string, t: { x: number; y: number; rotation: number }): boolean {
+  const { scene, updateItem } = useScene.getState();
+  const it = scene.items.find((i) => i.id === id);
+  if (!it) return false;
+  const next = { ...it, x: t.x, y: t.y, rotation: round2(normalizeRotation(t.rotation)) };
+  if (!isPlacementValid(next, scene.room, scene.items)) {
+    useUi.getState().showToast('Vị trí không hợp lệ (va chạm hoặc ra ngoài phòng)');
+    return false;
+  }
+  updateItem(id, { x: next.x, y: next.y, rotation: next.rotation });
+  return true;
+}
+
+/** Căn module đang chọn song song và sát bức tường (hoặc vách) gần nhất, trong tầm 2 m. */
+export function alignSelectedToWall(): boolean {
+  const { scene, selectedId } = useScene.getState();
+  const it = scene.items.find((i) => i.id === selectedId);
+  if (!it) return false;
+  const toast = useUi.getState().showToast;
+  const al = alignToWall(it, scene.room, 2000);
+  if (!al) {
+    toast('Không có tường nào gần module này');
+    return false;
+  }
+  return commitItemTransform(it.id, { x: al.x, y: al.y, rotation: al.rotation });
 }
 
 export function removeSelected(): void {

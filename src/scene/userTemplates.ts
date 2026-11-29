@@ -128,7 +128,7 @@ function parseItem(v: unknown): Placement | null {
     moduleId: o.moduleId,
     x: o.x,
     y: o.y,
-    rotation: normalizeRotation(Math.round(o.rotation / 90) * 90),
+    rotation: Math.round(normalizeRotation(o.rotation) * 100) / 100, // góc bất kỳ, 2 chữ số thập phân
     width: o.width,
     depth: o.depth,
     height: o.height,

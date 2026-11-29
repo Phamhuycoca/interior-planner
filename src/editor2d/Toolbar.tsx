@@ -1,7 +1,7 @@
 import { useStore } from 'zustand';
 import { Badge, Button, Divider, Segmented, Tooltip } from 'antd';
 import {
-  AimOutlined, AppstoreOutlined, DeleteOutlined, EditOutlined, RedoOutlined, RotateRightOutlined, SettingOutlined, UndoOutlined,
+  AimOutlined, AppstoreOutlined, BorderOuterOutlined, DeleteOutlined, EditOutlined, RedoOutlined, RotateRightOutlined, SettingOutlined, UndoOutlined,
 } from '@ant-design/icons';
 import { redo, removeSelected, rotateSelected, undo } from '../scene/actions';
 import { useScene } from '../scene/store';
@@ -21,6 +21,8 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
   const canUndo = useStore(useScene.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useScene.temporal, (s) => s.futureStates.length > 0);
   const requestFit = useUi((s) => s.requestFit);
+  const alignWalls = useUi((s) => s.alignWalls);
+  const setAlignWalls = useUi((s) => s.setAlignWalls);
   const roomEdit = useUi((s) => s.roomEdit);
   const setRoomEdit = useUi((s) => s.setRoomEdit);
   const viewMode = useUi((s) => s.viewMode);
@@ -69,6 +71,18 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
       <Tooltip title="Xóa (Delete)">
         <Button danger icon={<DeleteOutlined />} onClick={removeSelected} disabled={!hasSelection} aria-label="Xóa module">
           <span className="btn-label">Xóa</span>
+        </Button>
+      </Tooltip>
+      <Tooltip title="Căn tường: khi kéo, module tự xoay song song và sát tường (kể cả tường xiên)">
+        <Button
+          type={alignWalls ? 'primary' : 'default'}
+          ghost={alignWalls}
+          icon={<BorderOuterOutlined />}
+          onClick={() => setAlignWalls(!alignWalls)}
+          aria-label="Tự căn theo tường"
+          aria-pressed={alignWalls}
+        >
+          <span className="btn-label">Căn tường</span>
         </Button>
       </Tooltip>
       <Divider orientation="vertical" />

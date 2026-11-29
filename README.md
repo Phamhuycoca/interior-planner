@@ -18,6 +18,11 @@ npm run build      # typecheck + build
 - **Panel phải**: chọn **mẫu phòng** (chữ nhật, chữ L, chữ U...) và nhập dài/rộng/cao trần bằng số; chọn một module để nhập **Dài / Rộng / Cao** (mm), có kiểm tra dải cho phép theo catalog.
 - Đổi phòng thì module ngoài phòng được tự dời vào chỗ trống gần nhất (một mốc hoàn tác).
 - **Mẫu của tôi** (panel phải): đặt tên rồi bấm Lưu để lưu layout hiện tại (có thể kèm nội thất đã bày); nhấp vào mẫu để áp dụng (Ctrl+Z hoàn tác). Lưu trong trình duyệt; **Xuất/Nhập JSON** để chia sẻ giữa các máy.
+- **Xoay module theo góc bất kỳ** (chéo, lệch): module là hình chữ nhật cứng, xoay không làm đổi dài/rộng/cao.
+  - kéo ● phía sau module trên 2D (tự hút về bội 15° và góc song song các bức tường gần đó), hoặc nhập **Góc xoay** / bấm ±15° ở panel phải; `R` xoay 90°, `Shift+R` xoay ngược;
+  - **Căn tường** (thanh công cụ, mặc định bật): kéo hoặc thả module sát tường (kể cả tường xiên và vách ngăn) thì tự xoay song song và áp sát; ưu tiên lưng module sát tường, không quay mặt trước vào tường nếu còn lựa chọn khác;
+  - nút **Căn theo tường gần nhất** ở panel phải căn module đang chọn vào tường trong tầm 2 m;
+  - va chạm, kiểm tra nằm trong phòng và vách ngăn đều tính theo hình thật đã xoay.
 - **Hình dạng phòng tự do**: bấm **Sửa phòng** (thanh công cụ hoặc panel phải) để chỉnh trên 2D:
   - kéo ● để dời đỉnh (tự hút thẳng hàng với đỉnh khác và vào lưới 50 mm); bấm ⊕ giữa cạnh để thêm đỉnh; chọn đỉnh rồi `Delete` để xóa; `Esc` để thoát;
   - phòng bất kỳ: 3–40 đỉnh, cạnh xiên, miễn các cạnh không cắt nhau (hình sai bị từ chối kèm thông báo);

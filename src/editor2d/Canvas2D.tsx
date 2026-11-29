@@ -3,8 +3,10 @@ import Konva from 'konva';
 import { Layer, Line, Stage, Text } from 'react-konva';
 import type { KonvaEventObject, Node } from 'konva/lib/Node';
 import { useScene } from '../scene/store';
-import { computeSnap, isPlacementValid, roomBounds, type Guide } from '../scene/geometry';
-import { commitOutline, insertOutlineVertex, placeModule, updatePartition } from '../scene/actions';
+import { computeSnap, isPlacementValid, roomBounds, wallAngleBases, type Guide } from '../scene/geometry';
+import {
+  commitItemTransform, commitOutline, insertOutlineVertex, placeModule, updatePartition,
+} from '../scene/actions';
 import {
   moveVertex, nearestOnBoundary, outlineOf, roundOutline, snapVertex, validateOutline, validatePartition,
 } from '../scene/roomShape';
@@ -17,6 +19,7 @@ import { GridLines, type View } from './GridLines';
 import { ItemShape } from './ItemShape';
 import { pinchView, type PinchState } from './pinch';
 import { RoomEditLayer } from './RoomEditLayer';
+import { RotateHandle } from './RotateHandle';
 import { useElementSize } from './useElementSize';
 
 // Cho phép sự kiện chạm thứ hai đến Stage trong lúc đang kéo một module (cần cho thao tác hai ngón)
@@ -37,6 +40,7 @@ interface DragState {
   id: string;
   x: number;
   y: number;
+  rotation: number; // góc sau khi tự căn theo tường
   valid: boolean;
   guides: Guide[];
 }
@@ -61,6 +65,8 @@ export function Canvas2D() {
   const pinchRef = useRef<PinchState | null>(null);
   const pinchingRef = useRef(false);
   const [draft, setDraft] = useState<EditDraft | null>(null);
+  const [rotDraft, setRotDraft] = useState<{ id: string; rotation: number; valid: boolean } | null>(null);
+  const rotDraftRef = useRef<{ id: string; rotation: number; valid: boolean } | null>(null);
   const draftRef = useRef<EditDraft | null>(null);
 
   const bounds = useMemo(() => roomBounds(room), [room]);
@@ -150,6 +156,31 @@ export function Canvas2D() {
     return updatePartition(id, end === 'a' ? { a: moved.a } : { b: moved.b });
   };
 
+  // ----- tay nắm xoay: bản nháp khi kéo, ghi vào scene khi thả -----
+  const selectedItem = items.find((i) => i.id === selectedId) ?? null;
+  const wallBases = useMemo(
+    () => (selectedItem ? wallAngleBases(room, { x: selectedItem.x, y: selectedItem.y }, 2500) : []),
+    [room, selectedItem?.x, selectedItem?.y], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  const handleRotatePreview = (rotation: number) => {
+    if (!selectedItem) return;
+    const next = {
+      id: selectedItem.id,
+      rotation,
+      valid: isPlacementValid({ ...selectedItem, rotation }, room, items),
+    };
+    rotDraftRef.current = next;
+    setRotDraft(next);
+  };
+
+  const handleRotateCommit = () => {
+    const d = rotDraftRef.current;
+    rotDraftRef.current = null;
+    setRotDraft(null);
+    if (d) commitItemTransform(d.id, { x: selectedItem?.x ?? 0, y: selectedItem?.y ?? 0, rotation: d.rotation });
+  };
+
   const clearSelection = () => {
     select(null);
     if (roomEditRef.current) useUi.getState().selectVertex(null);
@@ -168,14 +199,16 @@ export function Canvas2D() {
     const snapped = computeSnap({ ...item, x: node.x(), y: node.y() }, scene.room, scene.items, {
       grid: GRID,
       threshold,
+      alignWalls: useUi.getState().alignWalls,
     });
     node.position({ x: snapped.x, y: snapped.y });
     const next: DragState = {
       id: item.id,
       x: snapped.x,
       y: snapped.y,
+      rotation: snapped.rotation,
       guides: snapped.guides,
-      valid: isPlacementValid({ ...item, x: snapped.x, y: snapped.y }, scene.room, scene.items),
+      valid: isPlacementValid({ ...item, x: snapped.x, y: snapped.y, rotation: snapped.rotation }, scene.room, scene.items),
     };
     dragRef.current = next;
     setDrag(next);
@@ -184,7 +217,7 @@ export function Canvas2D() {
   const handleDragEnd = (item: Placement, node: Node) => {
     const d = dragRef.current;
     if (d && d.id === item.id && d.valid) {
-      updateItem(item.id, { x: d.x, y: d.y }); // một mốc undo cho cả lần kéo
+      updateItem(item.id, { x: d.x, y: d.y, rotation: d.rotation }); // một mốc undo cho cả lần kéo (kể cả góc tự căn)
     } else {
       node.position({ x: item.x, y: item.y }); // vị trí sai -> trả về chỗ cũ
       if (d && !d.valid) useUi.getState().showToast('Vị trí không hợp lệ (va chạm hoặc ra ngoài phòng)');
@@ -346,14 +379,16 @@ export function Canvas2D() {
           <Layer listening={!roomEdit} opacity={roomEdit ? 0.45 : 1}>
             {items.map((it) => {
               const dragging = drag?.id === it.id;
+              const rotating = rotDraft?.id === it.id;
               return (
                 <ItemShape
                   key={it.id}
                   item={it}
                   name={byId.get(it.moduleId)?.name ?? it.moduleId}
                   selected={it.id === selectedId}
-                  valid={dragging ? drag.valid : (validity.get(it.id) ?? true)}
+                  valid={dragging ? drag.valid : rotating ? rotDraft.valid : (validity.get(it.id) ?? true)}
                   scale={view.scale}
+                  rotation={dragging ? drag.rotation : rotating ? rotDraft.rotation : it.rotation}
                   onSelect={select}
                   onDragMove={handleDragMove}
                   onDragEnd={handleDragEnd}
@@ -361,6 +396,20 @@ export function Canvas2D() {
               );
             })}
           </Layer>
+
+          {!roomEdit && selectedItem && !drag && (
+            <Layer>
+              <RotateHandle
+                item={selectedItem}
+                rotation={rotDraft?.id === selectedItem.id ? rotDraft.rotation : selectedItem.rotation}
+                scale={view.scale}
+                handlePx={coarse ? 12 : 8}
+                wallBases={wallBases}
+                onPreview={handleRotatePreview}
+                onCommit={handleRotateCommit}
+              />
+            </Layer>
+          )}
 
           {roomEdit && (
             <Layer>

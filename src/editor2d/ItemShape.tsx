@@ -9,13 +9,14 @@ interface Props {
   selected: boolean;
   valid: boolean;
   scale: number;
+  rotation: number; // góc đang hiển thị (có thể là góc tạm khi kéo/xoay)
   onSelect: (id: string) => void;
   onDragMove: (item: Placement, node: Node) => void;
   onDragEnd: (item: Placement, node: Node) => void;
 }
 
-export function ItemShape({ item, name, selected, valid, scale, onSelect, onDragMove, onDragEnd }: Props) {
-  const { w, d } = footprint(item);
+export function ItemShape({ item, name, selected, valid, scale, rotation, onSelect, onDragMove, onDragEnd }: Props) {
+  const { w, d } = footprint({ ...item, rotation });
   const wall = item.elevation > 0;
   const stroke = !valid ? '#dc2626' : selected ? '#0f766e' : '#64748b';
   const fill = !valid ? '#fecaca' : wall ? '#e0f2fe' : '#ccfbf1';
@@ -39,7 +40,7 @@ export function ItemShape({ item, name, selected, valid, scale, onSelect, onDrag
         onDragEnd(item, e.target);
       }}
     >
-      <Group rotation={item.rotation}>
+      <Group rotation={rotation}>
         <Rect
           x={-item.width / 2}
           y={-item.depth / 2}

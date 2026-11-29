@@ -135,3 +135,45 @@ export function convexOverlap(P: Vec2[], Q: Vec2[], eps = 1): boolean {
   }
   return true;
 }
+
+/** cos/sin theo độ, chính xác tuyệt đối với bội của 90° (tránh nhiễu kiểu 6e-17 làm hỏng so sánh chạm mép). */
+export function cosSin(deg: number): { cos: number; sin: number } {
+  const d = ((deg % 360) + 360) % 360;
+  if (d === 0) return { cos: 1, sin: 0 };
+  if (d === 90) return { cos: 0, sin: 1 };
+  if (d === 180) return { cos: -1, sin: 0 };
+  if (d === 270) return { cos: 0, sin: -1 };
+  const r = (d * Math.PI) / 180;
+  return { cos: Math.cos(r), sin: Math.sin(r) };
+}
+
+/**
+ * Bốn góc hình chữ nhật w × d quay `deg` độ quanh tâm (cx, cy), cùng chiều với Konva (thuận chiều kim đồng hồ
+ * trên màn hình, y hướng xuống). Thứ tự theo hệ cục bộ: trái-trên, phải-trên, phải-dưới, trái-dưới.
+ */
+export function orientedQuad(cx: number, cy: number, w: number, d: number, deg: number): Vec2[] {
+  const { cos, sin } = cosSin(deg);
+  const hw = w / 2;
+  const hd = d / 2;
+  return [
+    [-hw, -hd],
+    [hw, -hd],
+    [hw, hd],
+    [-hw, hd],
+  ].map(([x, y]) => ({ x: cx + x * cos - y * sin, y: cy + x * sin + y * cos }));
+}
+
+export function bboxOf(pts: Vec2[]): Rect {
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+}
+
+/** Đoạn a-b chạm hoặc nằm trong đa giác lồi Q (dùng cho hình chữ nhật xoay). */
+export function segmentIntersectsConvex(a: Vec2, b: Vec2, Q: Vec2[]): boolean {
+  if (pointInPolygon(a, Q) || pointInPolygon(b, Q)) return true;
+  for (let i = 0; i < Q.length; i++) {
+    if (segmentsIntersect(a, b, Q[i], Q[(i + 1) % Q.length])) return true;
+  }
+  return false;
+}

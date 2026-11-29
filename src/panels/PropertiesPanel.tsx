@@ -1,10 +1,12 @@
 import { Button, Card, Flex, Select, Space, Typography } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, RotateRightOutlined } from '@ant-design/icons';
+import {
+  AlignLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, RotateRightOutlined,
+} from '@ant-design/icons';
 import { useCatalog } from '../catalog/useCatalog';
 import {
-  addPartition, applyRoomLayout, applyRoomTemplate, convertToPoly, insertOutlineVertex, removeOutlineVertex,
-  removePartition, removeSelected, resizeItem, rotateSelected, setOutlineEdgeLength, setOutlineVertex,
-  setPartitionLength, updatePartition,
+  addPartition, alignSelectedToWall, applyRoomLayout, applyRoomTemplate, convertToPoly, insertOutlineVertex,
+  removeOutlineVertex, removePartition, removeSelected, resizeItem, rotateSelected, rotateSelectedBy,
+  setItemRotation, setOutlineEdgeLength, setOutlineVertex, setPartitionLength, updatePartition,
 } from '../scene/actions';
 import { itemLimits } from '../scene/limits';
 import { buildRoomPoints, layoutLimits, ROOM_TEMPLATES } from '../scene/roomTemplates';
@@ -306,6 +308,16 @@ function ModuleSection() {
         <NumField label="Cách sàn" unit="mm" value={item.elevation} min={lim.elevation[0]} max={lim.elevation[1]}
           hint={rangeText(lim.elevation)} onCommit={(v) => resizeItem(item.id, { elevation: v })} />
       )}
+      <NumField label="Góc xoay" unit="°" decimals={1} value={item.rotation} min={0} max={360}
+        hint="Kéo ● phía sau module trên 2D để xoay tự do. Kích thước không đổi."
+        onCommit={(v) => setItemRotation(item.id, v)} />
+      <Space wrap style={{ margin: '2px 0 6px' }}>
+        <Button size={sz} onClick={() => rotateSelectedBy(-15)}>−15°</Button>
+        <Button size={sz} onClick={() => rotateSelectedBy(15)}>+15°</Button>
+        <Button size={sz} icon={<AlignLeftOutlined />} onClick={alignSelectedToWall}>
+          Căn theo tường gần nhất
+        </Button>
+      </Space>
       <Space wrap style={{ marginTop: 6 }}>
         {mod && (
           <Button size={sz} icon={<ReloadOutlined />} onClick={() => resizeItem(item.id, { ...mod.size })}>
