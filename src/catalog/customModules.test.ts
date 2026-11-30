@@ -90,3 +90,54 @@ describe('mô hình 3D', () => {
     expect(parseCustomModules([r.module])[0].model).toBeUndefined();
   });
 });
+
+describe('module cửa và người tự thêm', () => {
+  const door: ModuleDraft = {
+    name: 'Cửa phòng ngủ', category: '', mount: 'floor', width: 800, depth: 200, height: 2000, elevation: 0, price: 2000000,
+    kind: 'opening', opening: { type: 'door', style: 'swing' },
+  };
+
+  it('cửa luôn gắn tường dù form chọn gì; có kiểu, dày tường và độ cao hợp lệ', () => {
+    const r = buildModule(door);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.module).toMatchObject({ kind: 'opening', mount: 'wall', defaultElevation: 0, opening: { type: 'door', style: 'swing' } });
+    expect(r.module.person).toBeUndefined();
+  });
+
+  it('cửa sổ có bệ cửa sổ; tổng bệ + chiều cao không vượt trần', () => {
+    const win = { ...door, opening: { type: 'window' as const, style: 'sliding' as const }, height: 1200, elevation: 900 };
+    expect(buildModule(win)).toMatchObject({ ok: true, module: { defaultElevation: 900 } });
+    expect(buildModule({ ...win, elevation: 2000 }).ok).toBe(false);
+  });
+
+  it('từ chối kiểu không hợp lệ, cửa quá hẹp, tường quá dày/mỏng', () => {
+    expect(buildModule({ ...door, opening: { type: 'door', style: 'fixed' } }).ok).toBe(false); // cửa đi không có kiểu cố định
+    expect(buildModule({ ...door, opening: { type: 'window', style: 'swing' } }).ok).toBe(false);
+    expect(buildModule({ ...door, opening: undefined }).ok).toBe(false);
+    expect(buildModule({ ...door, width: 200 })).toMatchObject({ ok: false, error: expect.stringMatching(/tối thiểu/) });
+    expect(buildModule({ ...door, depth: 20 }).ok).toBe(false);
+    expect(buildModule({ ...door, depth: 900 }).ok).toBe(false);
+    expect(buildModule({ ...door, kind: 'admin' as 'opening' }).ok).toBe(false);
+  });
+
+  it('người: luôn đứng sàn, chỉ nhận tư thế và màu hex hợp lệ', () => {
+    const p: ModuleDraft = { name: 'Khách', category: '', mount: 'wall', width: 500, depth: 300, height: 1700, elevation: 0, price: 0, kind: 'person', person: { pose: 'sit', color: '#112233' } };
+    expect(buildModule(p)).toMatchObject({ ok: true, module: { kind: 'person', mount: 'floor', person: { pose: 'sit', color: '#112233' } } });
+    expect(buildModule({ ...p, person: { pose: 'sit', color: 'red' } }).ok).toBe(false);
+    expect(buildModule({ ...p, person: { pose: 'fly' as 'sit', color: '#112233' } }).ok).toBe(false);
+    expect(buildModule({ ...p, person: undefined }).ok).toBe(false);
+  });
+
+  it('xuất -> nhập giữ nguyên loại, kiểu cửa, tư thế và màu; thuộc tính lạ bị bỏ', () => {
+    const a = buildModule(door, 'custom-door0001');
+    const b = buildModule({ name: 'Khách', category: 'Người', mount: 'floor', width: 500, depth: 300, height: 1700, elevation: 0, price: 0, kind: 'person', person: { pose: 'stand', color: '#abcdef' } }, 'custom-person01');
+    if (!a.ok || !b.ok) throw new Error('build failed');
+    const back = parseCustomModules(JSON.parse(serializeModules([a.module, b.module])));
+    expect(back).toEqual([a.module, b.module]);
+
+    const raw = JSON.parse(serializeModules([a.module]));
+    raw.modules[0].opening = { type: 'door', style: 'laser' };
+    expect(parseCustomModules(raw)).toEqual([]); // kiểu sai => cả module bị bỏ vì thiếu thông tin cửa
+  });
+});

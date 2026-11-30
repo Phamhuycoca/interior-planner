@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { nanoid } from 'nanoid';
-import { Alert, AutoComplete, Button, Checkbox, Col, Form, Input, InputNumber, Modal, Row, Select, Typography, Upload } from 'antd';
+import {
+  Alert, AutoComplete, Button, Checkbox, Col, ColorPicker, Flex, Form, Input, InputNumber, Modal, Row, Select, Typography,
+  Upload,
+} from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { useCatalog } from '../catalog/useCatalog';
 import { useCustomModules } from '../catalog/customModuleStore';
@@ -25,6 +28,12 @@ interface Props {
 
 const range = ([lo, hi]: [number, number]) => `${lo}–${hi} mm`;
 
+type KindSel = 'furniture' | 'door' | 'window' | 'person';
+const DOOR_STYLES: [string, string][] = [
+  ['swing', 'Cửa đi 1 cánh'], ['double', 'Cửa đi 2 cánh'], ['sliding', 'Cửa trượt'], ['open', 'Lối đi không cánh'],
+];
+const WINDOW_STYLES: [string, string][] = [['sliding', 'Cửa sổ 2 ô trượt'], ['fixed', 'Cửa sổ cố định']];
+
 interface ModelInfo {
   width: number;
   depth: number;
@@ -40,6 +49,13 @@ export function ModuleDialog({ editing, onClose }: Props) {
   const [name, setName] = useState(editing?.name ?? '');
   const [category, setCategory] = useState(editing?.category ?? '');
   const [mount, setMount] = useState<'floor' | 'wall'>(editing?.mount ?? 'floor');
+  const [kindSel, setKindSel] = useState<KindSel>(
+    editing?.kind === 'opening' ? (editing.opening?.type === 'window' ? 'window' : 'door') : editing?.kind === 'person' ? 'person' : 'furniture',
+  );
+  const [style, setStyle] = useState<string>(editing?.opening?.style ?? 'swing');
+  const [pose, setPose] = useState<'stand' | 'sit'>(editing?.person?.pose ?? 'stand');
+  const [color, setColor] = useState(editing?.person?.color ?? '#2563eb');
+  const [defColor, setDefColor] = useState<string | undefined>(editing?.color);
   const [width, setWidth] = useState(String(editing?.size.width ?? ''));
   const [depth, setDepth] = useState(String(editing?.size.depth ?? ''));
   const [height, setHeight] = useState(String(editing?.size.height ?? ''));
@@ -138,12 +154,17 @@ export function ModuleDialog({ editing, onClose }: Props) {
     let model = removeModel ? undefined : editing?.model;
     if (modelBlob) model = makeModelRef(id); // ref mới => làm mới cache khi đổi file
 
+    const isOpening = kindSel === 'door' || kindSel === 'window';
     const res = buildModule(
       {
-        name, category, mount,
+        name, category, mount: kindSel === 'furniture' ? mount : isOpening ? 'wall' : 'floor',
         width: Number(width), depth: Number(depth), height: Number(height),
-        elevation: Number(elevation), price: Number(price || 0), texture,
-        model, modelRotation,
+        elevation: kindSel === 'door' ? 0 : Number(elevation), price: Number(price || 0), texture,
+        model: kindSel === 'furniture' ? model : undefined, modelRotation,
+        kind: isOpening ? 'opening' : kindSel === 'person' ? 'person' : undefined,
+        opening: isOpening ? { type: kindSel === 'window' ? 'window' : 'door', style: style as 'swing' } : undefined,
+        person: kindSel === 'person' ? { pose, color } : undefined,
+        color: kindSel === 'person' ? undefined : defColor,
       },
       id,
     );
@@ -161,6 +182,25 @@ export function ModuleDialog({ editing, onClose }: Props) {
     else add(res.module);
     useUi.getState().showToast(editing ? `Đã cập nhật "${res.module.name}"` : `Đã thêm "${res.module.name}" vào thư viện`);
     onClose();
+  };
+
+  const isOpeningSel = kindSel === 'door' || kindSel === 'window';
+
+  /** Đổi loại: điền sẵn kích thước thường gặp vào các ô còn trống. */
+  const changeKind = (k: KindSel) => {
+    setKindSel(k);
+    const d =
+      k === 'door' ? { w: 900, t: 150, h: 2100, e: 0, style: 'swing', cat: 'Cửa' }
+      : k === 'window' ? { w: 1200, t: 150, h: 1200, e: 900, style: 'sliding', cat: 'Cửa' }
+      : k === 'person' ? { w: 500, t: 300, h: 1750, e: 0, style: '', cat: 'Người' }
+      : null;
+    if (!d) return;
+    if (!width) setWidth(String(d.w));
+    if (!depth) setDepth(String(d.t));
+    if (!height) setHeight(String(d.h));
+    setElevation(String(d.e));
+    if (d.style) setStyle(d.style);
+    if (!category) setCategory(d.cat);
   };
 
   const numberField = (id: string, label: string, value: string, set: (v: string) => void, hint: string) => (
@@ -195,6 +235,38 @@ export function ModuleDialog({ editing, onClose }: Props) {
         <Form.Item label="Tên" htmlFor="mod-name">
           <Input id="mod-name" value={name} maxLength={MAX_NAME} placeholder="Ví dụ: Ghế xoay văn phòng" autoFocus onChange={(e) => setName(e.target.value)} />
         </Form.Item>
+        <Form.Item label="Loại module" htmlFor="mod-kind">
+          <Select<KindSel>
+            id="mod-kind"
+            value={kindSel}
+            onChange={changeKind}
+            options={[
+              { value: 'furniture', label: 'Nội thất' },
+              { value: 'door', label: 'Cửa đi' },
+              { value: 'window', label: 'Cửa sổ' },
+              { value: 'person', label: 'Người (tham chiếu tỉ lệ)' },
+            ]}
+          />
+        </Form.Item>
+        {isOpeningSel && (
+          <Form.Item label="Kiểu" htmlFor="mod-style" extra="Cửa nằm trên tường hoặc vách ngăn, tự đục lỗ tường ở 3D.">
+            <Select id="mod-style" value={style} onChange={setStyle} options={(kindSel === 'door' ? DOOR_STYLES : WINDOW_STYLES).map(([value, label]) => ({ value, label }))} />
+          </Form.Item>
+        )}
+        {kindSel === 'person' && (
+          <Row gutter={12}>
+            <Col xs={24} sm={12}>
+              <Form.Item label="Tư thế" htmlFor="mod-pose">
+                <Select<'stand' | 'sit'> id="mod-pose" value={pose} onChange={setPose} options={[{ value: 'stand', label: 'Đứng' }, { value: 'sit', label: 'Ngồi' }]} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item label="Màu áo">
+                <ColorPicker value={color} disabledAlpha showText onChange={(_, hex) => setColor(hex)} />
+              </Form.Item>
+            </Col>
+          </Row>
+        )}
         <Row gutter={12}>
           <Col xs={24} sm={12}>
             <Form.Item label="Nhóm" htmlFor="mod-category">
@@ -208,23 +280,26 @@ export function ModuleDialog({ editing, onClose }: Props) {
               />
             </Form.Item>
           </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item label="Cách lắp" htmlFor="mod-mount">
-              <Select<'floor' | 'wall'>
-                id="mod-mount"
-                value={mount}
-                onChange={setMount}
-                options={[{ value: 'floor', label: 'Đứng sàn' }, { value: 'wall', label: 'Treo tường' }]}
-              />
-            </Form.Item>
-          </Col>
+          {kindSel === 'furniture' && (
+            <Col xs={24} sm={12}>
+              <Form.Item label="Cách lắp" htmlFor="mod-mount">
+                <Select<'floor' | 'wall'>
+                  id="mod-mount"
+                  value={mount}
+                  onChange={setMount}
+                  options={[{ value: 'floor', label: 'Đứng sàn' }, { value: 'wall', label: 'Treo tường' }]}
+                />
+              </Form.Item>
+            </Col>
+          )}
         </Row>
 
         <Row gutter={12}>
-          {numberField('mod-width', 'Dài (mặt trước)', width, setWidth, range(DIM_RANGE))}
-          {numberField('mod-depth', 'Rộng (độ sâu)', depth, setDepth, range(DIM_RANGE))}
+          {numberField('mod-width', isOpeningSel ? 'Rộng cửa' : 'Dài (mặt trước)', width, setWidth, range(DIM_RANGE))}
+          {numberField('mod-depth', isOpeningSel ? 'Độ dày tường' : 'Rộng (độ sâu)', depth, setDepth, range(DIM_RANGE))}
           {numberField('mod-height', 'Cao', height, setHeight, range(HEIGHT_RANGE))}
-          {mount === 'wall' && numberField('mod-elevation', 'Cách sàn', elevation, setElevation, range(ELEVATION_RANGE))}
+          {((kindSel === 'furniture' && mount === 'wall') || kindSel === 'window') &&
+            numberField('mod-elevation', kindSel === 'window' ? 'Cao bệ cửa sổ' : 'Cách sàn', elevation, setElevation, range(ELEVATION_RANGE))}
           <Col xs={24} sm={12}>
             <Form.Item label="Giá" extra="để trống = 0" htmlFor="mod-price">
               <InputNumber id="mod-price" stringMode controls={false} style={{ width: '100%' }} value={price} suffix="₫" onChange={(v) => setPrice(v ?? '')} />
@@ -232,7 +307,24 @@ export function ModuleDialog({ editing, onClose }: Props) {
           </Col>
         </Row>
 
-        <div className="dlg-block">
+        {kindSel !== 'person' && (
+          <Form.Item
+            label={isOpeningSel ? 'Màu cánh / khung (tùy chọn)' : 'Màu mặc định (tùy chọn)'}
+            extra="Bỏ trống = màu theo nhóm. Mỗi module đặt trong phòng vẫn đổi màu riêng được."
+          >
+            <Flex gap={8} align="center">
+              <ColorPicker
+                value={defColor ?? '#e2e8f0'}
+                disabledAlpha
+                showText={() => defColor ?? 'Theo nhóm'}
+                onChange={(_, hex) => setDefColor(hex)}
+              />
+              {defColor && <Button size="small" onClick={() => setDefColor(undefined)}>Bỏ màu</Button>}
+            </Flex>
+          </Form.Item>
+        )}
+
+        <div className="dlg-block" style={kindSel === 'furniture' ? undefined : { display: 'none' }}>
           <Text strong>Mô hình 3D (.glb)</Text>
           <Text type="secondary" style={{ display: 'block', margin: '4px 0 8px', fontSize: 12 }}>
             Có mô hình thì 3D hiển thị đúng hình dáng thật (ghế, sofa...) thay vì khối hộp. Mô hình tự co giãn cho vừa Dài × Rộng × Cao.

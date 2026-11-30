@@ -1,7 +1,9 @@
 import { nanoid } from 'nanoid';
 import { normalizeRotation } from './geometry';
+import { isHexColor, normalizeHex } from './palette';
 import { buildRoomPoints, normalizeLayout } from './roomTemplates';
-import type { Placement, Room, RoomLayout, Scene, Vec2 } from './types';
+import { MAX_PARTITIONS, MAX_VERTICES, validateOutline, validatePartition } from './roomShape';
+import type { OutlineVertex, Partition, Placement, Room, RoomLayout, Scene, Vec2 } from './types';
 
 /** Mẫu do người dùng tự lưu: phòng + (tùy chọn) nội thất đã bày. */
 export interface UserTemplate {
@@ -38,8 +40,25 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const inRange = (v: unknown, lo: number, hi: number): v is number => isNum(v) && v >= lo && v <= hi;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+function parsePolyVertices(v: unknown): OutlineVertex[] | null {
+  if (!Array.isArray(v) || v.length < 3 || v.length > MAX_VERTICES) return null;
+  const out: OutlineVertex[] = [];
+  for (const raw of v) {
+    const o = asObj(raw);
+    if (!o || !inRange(o.x, -COORD_LIMIT, COORD_LIMIT) || !inRange(o.y, -COORD_LIMIT, COORD_LIMIT)) return null;
+    out.push(isNum(o.radius) && o.radius > 0 ? { x: o.x, y: o.y, radius: o.radius } : { x: o.x, y: o.y });
+  }
+  return out;
+}
+
 function parseLayout(v: unknown): RoomLayout | undefined {
   const o = asObj(v);
+  if (o?.kind === 'poly') {
+    const vertices = parsePolyVertices(o.vertices);
+    if (!vertices) return undefined;
+    const layout = normalizeLayout({ kind: 'poly', vertices });
+    return layout.kind === 'poly' && validateOutline(layout.vertices) === null ? layout : undefined;
+  }
   if (!o || !isNum(o.width) || !isNum(o.depth)) return undefined;
   const { width, depth } = o;
   if (o.kind === 'rect') return normalizeLayout({ kind: 'rect', width, depth });
@@ -54,12 +73,37 @@ function parseLayout(v: unknown): RoomLayout | undefined {
   return undefined;
 }
 
+function parsePartitions(v: unknown, points: Vec2[]): Partition[] {
+  if (!Array.isArray(v)) return [];
+  const out: Partition[] = [];
+  for (const raw of v.slice(0, MAX_PARTITIONS)) {
+    const o = asObj(raw);
+    const a = asObj(o?.a);
+    const b = asObj(o?.b);
+    if (!o || !a || !b || typeof o.id !== 'string') continue;
+    if (!isNum(a.x) || !isNum(a.y) || !isNum(b.x) || !isNum(b.y) || !isNum(o.thickness)) continue;
+    const p: Partition = {
+      id: o.id,
+      a: { x: Math.round(a.x), y: Math.round(a.y) },
+      b: { x: Math.round(b.x), y: Math.round(b.y) },
+      thickness: Math.round(o.thickness),
+      ...(isNum(o.height) ? { height: Math.round(o.height) } : {}),
+    };
+    if (validatePartition(p, { points }) === null) out.push(p); // vách sai (ngoài phòng, quá mỏng...) bị bỏ
+  }
+  return out;
+}
+
 function parseRoom(v: unknown): Room | null {
   const o = asObj(v);
   if (!o || !isNum(o.height)) return null;
   const height = clamp(Math.round(o.height), 1500, 6000);
   const layout = parseLayout(o.layout);
-  if (layout) return { layout, points: buildRoomPoints(layout), height, openings: [] }; // points luôn khớp layout
+  if (layout) {
+    const points = buildRoomPoints(layout); // points luôn khớp layout
+    const partitions = parsePartitions(o.partitions, points);
+    return { layout, points, height, openings: [], ...(partitions.length ? { partitions } : {}) };
+  }
   if (!Array.isArray(o.points) || o.points.length < 3 || o.points.length > 64) return null;
   const points: Vec2[] = [];
   for (const p of o.points) {
@@ -67,7 +111,8 @@ function parseRoom(v: unknown): Room | null {
     if (!q || !inRange(q.x, -COORD_LIMIT, COORD_LIMIT) || !inRange(q.y, -COORD_LIMIT, COORD_LIMIT)) return null;
     points.push({ x: q.x, y: q.y });
   }
-  return { points, height, openings: [] };
+  const partitions = parsePartitions(o.partitions, points);
+  return { points, height, openings: [], ...(partitions.length ? { partitions } : {}) };
 }
 
 function parseItem(v: unknown): Placement | null {
@@ -84,12 +129,17 @@ function parseItem(v: unknown): Placement | null {
     moduleId: o.moduleId,
     x: o.x,
     y: o.y,
-    rotation: normalizeRotation(Math.round(o.rotation / 90) * 90),
+    rotation: Math.round(normalizeRotation(o.rotation) * 100) / 100, // góc bất kỳ, 2 chữ số thập phân
     width: o.width,
     depth: o.depth,
     height: o.height,
     elevation: o.elevation,
     materials,
+    ...(o.kind === 'opening' || o.kind === 'person' ? { kind: o.kind } : {}),
+    ...(o.kind === 'opening' && (o.swing === 'single' || o.swing === 'double') ? { swing: o.swing } : {}),
+    ...(o.kind === 'opening' && (o.hinge === 'left' || o.hinge === 'right') ? { hinge: o.hinge } : {}),
+    ...(o.kind === 'opening' && o.flip === true ? { flip: true } : {}),
+    ...(isHexColor(o.color) ? { color: normalizeHex(o.color) } : {}),
   };
 }
 

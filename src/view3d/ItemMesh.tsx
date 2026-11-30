@@ -1,10 +1,12 @@
-import { Suspense, useMemo } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import { Edges, useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { fitModel } from '../scene/modelFit';
 import { itemTransform, MM } from '../scene/to3d';
-import type { Placement } from '../scene/types';
+import type { CatalogModule, Placement } from '../scene/types';
 import { ModelBoundary } from './ModelBoundary';
+import { OpeningMesh } from './OpeningMesh';
+import { PersonMesh } from './PersonMesh';
 import { useModelUrl } from './useModelUrl';
 
 interface Props {
@@ -13,6 +15,8 @@ interface Props {
   texture?: string; // ảnh mặt trước (URL hoặc data URL)
   model?: string; // tham chiếu GLB
   modelRotation?: number;
+  tint?: string; // màu riêng người dùng chọn: nhuộm mô hình GLB (khối hộp dùng `color`)
+  module?: CatalogModule; // để biết kiểu cửa / tư thế người
   selected: boolean;
   valid: boolean;
   onSelect: (id: string) => void;
@@ -66,19 +70,28 @@ function BoxBody({ dims, color, texture, selected, valid }: { dims: Dims } & Pic
 }
 
 /** Mô hình GLB co giãn cho vừa khít khối Dài × Rộng × Cao, đáy chạm sàn, mặt trước quay về +Z. */
-function GlbModel({ url, dims, rotation }: { url: string; dims: Dims; rotation: number }) {
+function GlbModel({ url, dims, rotation, tint }: { url: string; dims: Dims; rotation: number; tint?: string }) {
   const gltf = useGLTF(url);
-  const object = useMemo(() => {
+  const { object, owned } = useMemo(() => {
     const clone = gltf.scene.clone(true);
+    const owned: THREE.Material[] = []; // vật liệu nhân bản riêng cho module này (để nhuộm màu mà không ảnh hưởng module khác)
+    const paint = (mat: THREE.Material) => {
+      const c = mat.clone() as THREE.MeshStandardMaterial;
+      if (c.color) c.color.set(tint as string); // nhân với màu/texture gốc của mô hình
+      owned.push(c);
+      return c;
+    };
     clone.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
         m.castShadow = true;
         m.receiveShadow = true;
+        if (tint) m.material = Array.isArray(m.material) ? m.material.map(paint) : paint(m.material);
       }
     });
-    return clone;
-  }, [gltf]);
+    return { object: clone, owned };
+  }, [gltf, tint]);
+  useEffect(() => () => owned.forEach((m) => m.dispose()), [owned]);
   const fit = useMemo(() => {
     const box = new THREE.Box3().setFromObject(gltf.scene);
     return fitModel(
@@ -116,7 +129,7 @@ function SelectionBox({ dims, selected, valid }: { dims: Dims } & Pick<Props, 's
   );
 }
 
-export function ItemMesh({ item, color, texture, model, modelRotation = 0, selected, valid, onSelect }: Props) {
+export function ItemMesh({ item, color, texture, model, modelRotation = 0, tint, module, selected, valid, onSelect }: Props) {
   const { position, rotationY } = itemTransform(item);
   const dims = { w: item.width * MM, h: item.height * MM, d: item.depth * MM };
   const modelUrl = useModelUrl(model);
@@ -131,10 +144,20 @@ export function ItemMesh({ item, color, texture, model, modelRotation = 0, selec
         onSelect(item.id);
       }}
     >
-      {modelUrl ? (
+      {item.kind === 'opening' && module?.opening ? (
+        <>
+          <OpeningMesh item={item} type={module.opening.type} style={module.opening.style} color={item.color ?? module.color} />
+          <SelectionBox dims={dims} selected={selected} valid={valid} />
+        </>
+      ) : item.kind === 'person' ? (
+        <>
+          <PersonMesh item={item} pose={module?.person?.pose ?? 'stand'} color={item.color ?? module?.person?.color ?? '#64748b'} />
+          <SelectionBox dims={dims} selected={selected} valid={valid} />
+        </>
+      ) : modelUrl ? (
         <ModelBoundary key={modelUrl} fallback={box}>
           <Suspense fallback={box}>
-            <GlbModel url={modelUrl} dims={dims} rotation={modelRotation} />
+            <GlbModel url={modelUrl} dims={dims} rotation={modelRotation} tint={tint} />
             <SelectionBox dims={dims} selected={selected} valid={valid} />
           </Suspense>
         </ModelBoundary>

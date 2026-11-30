@@ -90,13 +90,15 @@ export function Canvas3D() {
       >
         <color attach="background" args={['#eef2f7']} />
         <Lights room={room} />
-        <RoomMesh room={room} />
+        <RoomMesh room={room} items={items} />
         {items.map((it) => (
           <ItemMesh
             key={it.id}
             item={it}
-            color={colorFor(byId.get(it.moduleId)?.category)}
+            color={it.color ?? byId.get(it.moduleId)?.color ?? colorFor(byId.get(it.moduleId)?.category)}
+            tint={it.color}
             texture={byId.get(it.moduleId)?.texture}
+            module={byId.get(it.moduleId)}
             model={byId.get(it.moduleId)?.model}
             modelRotation={byId.get(it.moduleId)?.modelRotation}
             selected={it.id === selectedId}

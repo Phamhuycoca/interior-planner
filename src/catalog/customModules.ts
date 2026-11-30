@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid';
+import { isHexColor, normalizeHex } from '../scene/palette';
 import type { CatalogModule } from '../scene/types';
 
 export const MAX_CUSTOM = 30; // ảnh nằm trong localStorage nên giới hạn số lượng
@@ -23,7 +24,18 @@ export interface ModuleDraft {
   texture?: string;
   model?: string; // tham chiếu idb:...
   modelRotation?: number;
+  kind?: 'opening' | 'person'; // thiếu = nội thất
+  opening?: { type: 'door' | 'window'; style: 'swing' | 'double' | 'sliding' | 'open' | 'fixed' };
+  person?: { pose: 'stand' | 'sit'; color: string };
+  color?: string; // màu mặc định (#rrggbb)
 }
+
+export const OPENING_STYLES: Record<'door' | 'window', string[]> = {
+  door: ['swing', 'double', 'sliding', 'open'],
+  window: ['sliding', 'fixed'],
+};
+const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const MIN_OPENING_WIDTH = 300;
 
 export type BuildResult = { ok: true; module: CatalogModule } | { ok: false; error: string };
 
@@ -48,16 +60,28 @@ function checkRange(label: string, v: number, [lo, hi]: [number, number]): strin
 export function buildModule(d: ModuleDraft, id?: string): BuildResult {
   const name = clean(d.name, MAX_NAME);
   if (!name) return { ok: false, error: 'Nhập tên module' };
+  const mount = d.kind === 'opening' ? 'wall' : d.kind === 'person' ? 'floor' : d.mount; // cửa luôn trên tường, người luôn đứng sàn
+  if (d.kind !== undefined && d.kind !== 'opening' && d.kind !== 'person') return { ok: false, error: 'Loại module không hợp lệ' };
+  if (d.kind === 'opening') {
+    const o = d.opening;
+    if (!o || !OPENING_STYLES[o.type]?.includes(o.style)) return { ok: false, error: 'Kiểu cửa không hợp lệ' };
+    if (!(d.width >= MIN_OPENING_WIDTH)) return { ok: false, error: `Cửa rộng tối thiểu ${MIN_OPENING_WIDTH} mm` };
+    if (!(d.depth >= 50 && d.depth <= 500)) return { ok: false, error: 'Độ dày tường từ 50 đến 500 mm' };
+  }
+  if (d.kind === 'person' && (!d.person || !['stand', 'sit'].includes(d.person.pose) || !COLOR_RE.test(d.person.color))) {
+    return { ok: false, error: 'Thông tin người không hợp lệ' };
+  }
   const err =
     checkRange('Dài', d.width, DIM_RANGE) ??
     checkRange('Rộng', d.depth, DIM_RANGE) ??
     checkRange('Cao', d.height, HEIGHT_RANGE) ??
-    (d.mount === 'wall' ? checkRange('Cách sàn', d.elevation, ELEVATION_RANGE) : null);
+    (mount === 'wall' ? checkRange(d.kind === 'opening' ? 'Cao bệ cửa' : 'Cách sàn', d.elevation, ELEVATION_RANGE) : null);
   if (err) return { ok: false, error: err };
-  if (d.mount === 'wall' && d.elevation + d.height > ELEVATION_RANGE[1]) {
+  if (mount === 'wall' && d.elevation + d.height > ELEVATION_RANGE[1]) {
     return { ok: false, error: `Cách sàn + chiều cao không được vượt ${ELEVATION_RANGE[1]} mm (trần)` };
   }
   if (!isNum(d.price) || d.price < 0 || d.price > MAX_PRICE) return { ok: false, error: 'Giá không hợp lệ' };
+  if (d.color !== undefined && !isHexColor(d.color)) return { ok: false, error: 'Màu mặc định không hợp lệ' };
   if (d.texture !== undefined && !isTextureUrl(d.texture)) return { ok: false, error: 'Ảnh không hợp lệ hoặc quá nặng' };
   if (d.model !== undefined && !MODEL_REF_RE.test(d.model)) return { ok: false, error: 'Mô hình 3D không hợp lệ' };
   const rotation = d.modelRotation ?? 0;
@@ -70,9 +94,12 @@ export function buildModule(d: ModuleDraft, id?: string): BuildResult {
       name,
       category: clean(d.category, MAX_CATEGORY) || 'Khác',
       size: { width: Math.round(d.width), depth: Math.round(d.depth), height: Math.round(d.height) },
-      mount: d.mount,
-      ...(d.mount === 'wall' ? { defaultElevation: Math.round(d.elevation) } : {}),
+      mount,
+      ...(mount === 'wall' ? { defaultElevation: Math.round(d.elevation) } : {}),
+      ...(d.kind === 'opening' ? { kind: 'opening' as const, opening: { type: d.opening!.type, style: d.opening!.style } } : {}),
+      ...(d.kind === 'person' ? { kind: 'person' as const, person: { pose: d.person!.pose, color: d.person!.color } } : {}),
       ...(d.texture ? { texture: d.texture } : {}),
+      ...(d.color ? { color: normalizeHex(d.color) } : {}),
       ...(d.model ? { model: d.model, ...(rotation ? { modelRotation: rotation } : {}) } : {}),
       price: Math.round(d.price),
       custom: true,
@@ -82,6 +109,17 @@ export function buildModule(d: ModuleDraft, id?: string): BuildResult {
 
 type Obj = Record<string, unknown>;
 const asObj = (v: unknown): Obj | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Obj) : null);
+
+function parseOpening(v: unknown): ModuleDraft['opening'] {
+  const o = asObj(v);
+  if (!o || (o.type !== 'door' && o.type !== 'window') || typeof o.style !== 'string') return undefined;
+  return OPENING_STYLES[o.type].includes(o.style) ? { type: o.type, style: o.style as 'swing' } : undefined;
+}
+function parsePerson(v: unknown): ModuleDraft['person'] {
+  const o = asObj(v);
+  if (!o || (o.pose !== 'stand' && o.pose !== 'sit') || typeof o.color !== 'string' || !COLOR_RE.test(o.color)) return undefined;
+  return { pose: o.pose, color: o.color };
+}
 
 /** Nhận mảng hoặc { modules: [...] }. Mục sai bị bỏ; dữ liệu từ localStorage/file đều qua đây. */
 /**
@@ -109,6 +147,10 @@ export function parseCustomModules(raw: unknown, keepModel = false): CatalogModu
         texture: typeof o.texture === 'string' ? o.texture : undefined,
         model: keepModel && typeof o.model === 'string' ? o.model : undefined,
         modelRotation: isNum(o.modelRotation) && MODEL_ROTATIONS.includes(o.modelRotation) ? o.modelRotation : 0,
+        kind: o.kind === 'opening' || o.kind === 'person' ? o.kind : undefined,
+        opening: parseOpening(o.opening),
+        person: parsePerson(o.person),
+        color: isHexColor(o.color) ? o.color : undefined,
       },
       typeof o.id === 'string' && ID_RE.test(o.id) ? o.id : undefined,
     );

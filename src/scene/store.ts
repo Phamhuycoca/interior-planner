@@ -8,6 +8,7 @@ interface SceneState {
   selectedId: string | null;
   addItem: (item: Placement) => void;
   updateItem: (id: string, patch: Partial<Placement>) => void;
+  updateMany: (ids: string[], patch: Partial<Placement>) => void; // nhiều module, một mốc hoàn tác
   removeItem: (id: string) => void;
   select: (id: string | null) => void;
   setRoom: (room: Room, items: Placement[]) => void; // đổi phòng + dời module trong một mốc undo
@@ -39,6 +40,11 @@ export const useScene = create<SceneState>()(
         set((s) => {
           const it = s.scene.items.find((i) => i.id === id);
           if (it) Object.assign(it, patch);
+        }),
+      updateMany: (ids, patch) =>
+        set((s) => {
+          const set_ = new Set(ids);
+          for (const it of s.scene.items) if (set_.has(it.id)) Object.assign(it, patch);
         }),
       removeItem: (id) =>
         set((s) => {
