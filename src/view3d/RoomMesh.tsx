@@ -63,6 +63,15 @@ export function RoomMesh({ room, items }: { room: Room; items: Placement[] }) {
           );
         });
       })}
+      {(room.partitions ?? []).map((w) => {
+        const t = partitionTransform(w, room.height);
+        return (
+          <mesh key={w.id} position={t.position} rotation={[0, t.rotationY, 0]} castShadow receiveShadow>
+            <boxGeometry args={[t.length, t.height, t.thickness]} />
+            <meshStandardMaterial color="#e7e5e4" roughness={1} />
+          </mesh>
+        );
+      })}
     </group>
   );
 }
