@@ -13,7 +13,6 @@ interface Props {
   valid: boolean;
   scale: number;
   rotation: number; // góc đang hiển thị (có thể là góc tạm khi kéo/xoay)
-  rotation: number; // góc đang hiển thị (có thể là góc tạm khi kéo/xoay)
   onSelect: (id: string) => void;
   onDragMove: (item: Placement, node: Node) => void;
   onDragEnd: (item: Placement, node: Node) => void;

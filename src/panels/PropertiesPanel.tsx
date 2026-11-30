@@ -118,88 +118,13 @@ function PolygonEditor({ vertices }: { vertices: OutlineVertex[] }) {
   );
 }
 
-/** Phòng vẽ tự do: sửa từng đỉnh (tọa độ, bo góc) và chiều dài từng cạnh bằng số. */
-function PolygonEditor({ vertices }: { vertices: OutlineVertex[] }) {
-  const sz = useControlSize();
-  const sel = useUi((s) => s.selVertex);
-  const selectVertex = useUi((s) => s.selectVertex);
-  const edges = outlineEdges(vertices);
-  const n = vertices.length;
-
-  return (
-    <>
-      <Flex justify="space-between" align="center" style={{ marginTop: 12 }}>
-        <Text strong>Đỉnh ({n})</Text>
-        <Button
-          size={sz}
-          icon={<PlusOutlined />}
-          onClick={() => {
-            const edge = sel ?? n - 1;
-            if (insertOutlineVertex(edge)) selectVertex(edge + 1);
-          }}
-        >
-          Thêm đỉnh
-        </Button>
-      </Flex>
-      <Text type="secondary" style={{ display: 'block', fontSize: 12, margin: '2px 0 6px' }}>
-        X, Y tính bằng m. R là bán kính bo góc (mm), 0 = góc nhọn.
-      </Text>
-      <Flex vertical gap={6}>
-        {vertices.map((v, i) => (
-          <Card
-            key={i}
-            size="small"
-            styles={{ body: { padding: 6 } }}
-            style={sel === i ? { borderColor: '#0f766e', boxShadow: '0 0 0 1px #0f766e' } : undefined}
-            onClick={() => selectVertex(i)}
-          >
-            <Flex justify="space-between" align="center" style={{ marginBottom: 4 }}>
-              <Text strong style={{ fontSize: 12 }}>Đỉnh {i + 1}</Text>
-              <Button
-                size={sz}
-                type="text"
-                danger
-                title="Xóa đỉnh"
-                disabled={n <= 3}
-                icon={<DeleteOutlined />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeOutlineVertex(i);
-                }}
-              />
-            </Flex>
-            <Flex gap={4}>
-              <MiniNumField ariaLabel={`Đỉnh ${i + 1} X`} prefix="X" unit="m" decimals={2} value={m(v.x)} min={-100} max={100}
-                onCommit={(x) => setOutlineVertex(i, { x: mm(x) })} />
-              <MiniNumField ariaLabel={`Đỉnh ${i + 1} Y`} prefix="Y" unit="m" decimals={2} value={m(v.y)} min={-100} max={100}
-                onCommit={(y) => setOutlineVertex(i, { y: mm(y) })} />
-              <MiniNumField ariaLabel={`Đỉnh ${i + 1} bo góc`} prefix="R" unit="mm" value={v.radius ?? 0} min={0} max={MAX_RADIUS}
-                onCommit={(r) => setOutlineVertex(i, { radius: r })} />
-            </Flex>
-          </Card>
-        ))}
-      </Flex>
-
-      <Text strong style={{ display: 'block', margin: '12px 0 6px' }}>Chiều dài các cạnh</Text>
-      {edges.map((e, i) => (
-        <NumField key={i} label={`Cạnh ${i + 1}→${((i + 1) % n) + 1}`} unit="m" decimals={2} value={m(e.length)} min={0.3} max={60}
-          onCommit={(len) => setOutlineEdgeLength(i, mm(len))} />
-      ))}
-    </>
-  );
-}
-
 function RoomSection() {
-  const sz = useControlSize();
   const sz = useControlSize();
   const room = useScene((s) => s.scene.room);
   const roomEdit = useUi((s) => s.roomEdit);
   const setRoomEdit = useUi((s) => s.setRoomEdit);
-  const roomEdit = useUi((s) => s.roomEdit);
-  const setRoomEdit = useUi((s) => s.setRoomEdit);
   const layout = room.layout;
   const apply = (patch: Partial<RoomLayout>) => layout && applyRoomLayout({ ...layout, ...patch } as RoomLayout);
-  const lim = layout && layout.kind !== 'poly' ? layoutLimits(layout) : null;
   const lim = layout && layout.kind !== 'poly' ? layoutLimits(layout) : null;
   const toM = (r: [number, number]): [number, number] => [m(r[0]), m(r[1])];
 
@@ -215,8 +140,6 @@ function RoomSection() {
             role="button"
             tabIndex={0}
             styles={{ body: { padding: 6, textAlign: 'center' } }}
-            onClick={() => applyRoomTemplate(t)}
-            onKeyDown={(e) => e.key === 'Enter' && applyRoomTemplate(t)}
             onClick={() => applyRoomTemplate(t)}
             onKeyDown={(e) => e.key === 'Enter' && applyRoomTemplate(t)}
           >
@@ -240,22 +163,7 @@ function RoomSection() {
       {layout?.kind === 'poly' ? (
         <PolygonEditor vertices={layout.vertices} />
       ) : layout && lim ? (
-      <Title level={5} style={{ marginTop: 16 }}>Hình dạng phòng</Title>
-      <Button
-        block
-        size={sz}
-        type={roomEdit ? 'primary' : 'default'}
-        icon={<EditOutlined />}
-        onClick={() => setRoomEdit(!roomEdit)}
-      >
-        {roomEdit ? 'Đang sửa trên 2D (bấm để thoát)' : 'Sửa hình phòng trên 2D'}
-      </Button>
-
-      {layout?.kind === 'poly' ? (
-        <PolygonEditor vertices={layout.vertices} />
-      ) : layout && lim ? (
         <>
-          <div style={{ height: 8 }} />
           <div style={{ height: 8 }} />
           <NumField label="Dài" unit="m" decimals={2} value={m(layout.width)} min={m(lim.width[0])} max={m(lim.width[1])}
             onCommit={(v) => apply({ width: mm(v) })} />
@@ -285,17 +193,10 @@ function RoomSection() {
             Muốn thêm đỉnh, cạnh xiên hoặc bo góc: chuyển sang vẽ tự do (giữ nguyên hình hiện tại).
           </Text>
           <Button size={sz} onClick={convertToPoly}>Chuyển sang vẽ tự do</Button>
-          <Text type="secondary" style={{ display: 'block', fontSize: 12, margin: '6px 0' }}>
-            Muốn thêm đỉnh, cạnh xiên hoặc bo góc: chuyển sang vẽ tự do (giữ nguyên hình hiện tại).
-          </Text>
-          <Button size={sz} onClick={convertToPoly}>Chuyển sang vẽ tự do</Button>
         </>
       ) : (
         <Text type="secondary" style={{ display: 'block', marginTop: 6 }}>Phòng tùy chỉnh. Chọn một mẫu ở trên để bắt đầu.</Text>
-      ) : (
-        <Text type="secondary" style={{ display: 'block', marginTop: 6 }}>Phòng tùy chỉnh. Chọn một mẫu ở trên để bắt đầu.</Text>
       )}
-      <div style={{ height: 8 }} />
       <div style={{ height: 8 }} />
       <NumField label="Cao trần" unit="m" decimals={2} value={m(room.height)} min={2} max={5}
         onCommit={(v) => (layout ? applyRoomLayout(layout, mm(v)) : undefined)} />
@@ -512,7 +413,6 @@ export function PropertiesPanel({ embedded = false }: { embedded?: boolean }) {
     <aside className={embedded ? 'panel props embedded' : 'panel props'}>
       <ModuleSection />
       <RoomSection />
-      <PartitionsSection />
       <PartitionsSection />
       <UserTemplatesSection />
     </aside>
