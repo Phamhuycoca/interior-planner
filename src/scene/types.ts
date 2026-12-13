@@ -22,6 +22,7 @@ export interface Partition {
   b: Vec2;
   thickness: number; // mm
   height?: number; // mm; thiếu = cao tới trần
+  color?: string; // màu vách (#rrggbb)
 }
 
 /** Tham số hình dạng phòng (mm). Từ đây sinh ra đa giác sàn; thiếu thì là phòng tùy chỉnh. */
@@ -45,7 +46,15 @@ export type RoomLayout =
       opening: 'top' | 'bottom'; // phía có khe lõm
     };
 
+/** Màu các bề mặt phòng. Tường đánh số theo cạnh của đa giác sàn (chỉ số cạnh i nối đỉnh i -> i+1). */
+export interface RoomPaint {
+  floor?: string;
+  wall?: string; // màu chung của mọi tường
+  walls?: Record<string, string>; // màu riêng từng tường (chỉ số cạnh -> màu), ưu tiên hơn `wall`
+}
+
 export interface Room {
+  paint?: RoomPaint;
   layout?: RoomLayout;
   partitions?: Partition[];
   points: Vec2[]; // đa giác sàn, theo chiều kim đồng hồ (hệ y hướng xuống)
@@ -62,8 +71,14 @@ export interface Placement {
   width: number;
   depth: number;
   height: number;
-  elevation: number; // 0 = đứng sàn, >0 = treo tường
+  elevation: number; // 0 = đứng sàn, >0 = treo tường (cửa sổ: độ cao bệ cửa)
   materials: Record<string, string>; // slot -> materialId
+  kind?: 'opening' | 'person'; // thiếu = nội thất. 'opening' = cửa đi/cửa sổ nằm trên tường; 'person' = người (tham chiếu tỉ lệ)
+  swing?: 'single' | 'double'; // cửa đi có cánh mở: chừa vùng quét cánh, đồ đạc không được chắn
+  hinge?: 'left' | 'right'; // phía bản lề của cửa 1 cánh (nhìn từ mặt trước)
+  flip?: boolean; // cửa: đổi mặt trước (cánh mở ra phía ngược lại)
+  color?: string; // màu riêng của module này (#rrggbb); thiếu = màu mặc định của module/nhóm
+  paint?: Record<string, string>; // màu theo từng vùng (id vùng -> #rrggbb), ưu tiên hơn `color`
 }
 
 export interface Scene {
@@ -89,4 +104,8 @@ export interface CatalogModule {
   texture?: string; // ảnh mặt trước dán lên hộp (URL hoặc data URL)
   price: number;
   custom?: boolean; // module do người dùng tự thêm
+  color?: string; // màu mặc định (#rrggbb); thiếu = theo nhóm
+  kind?: 'opening' | 'person'; // thiếu = nội thất
+  opening?: { type: 'door' | 'window'; style: 'swing' | 'double' | 'sliding' | 'open' | 'fixed' };
+  person?: { pose: 'stand' | 'sit'; color: string };
 }

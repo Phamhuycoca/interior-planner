@@ -385,6 +385,7 @@ export function Canvas2D() {
                   key={it.id}
                   item={it}
                   name={byId.get(it.moduleId)?.name ?? it.moduleId}
+                  module={byId.get(it.moduleId)}
                   selected={it.id === selectedId}
                   valid={dragging ? drag.valid : rotating ? rotDraft.valid : (validity.get(it.id) ?? true)}
                   scale={view.scale}
@@ -397,7 +398,7 @@ export function Canvas2D() {
             })}
           </Layer>
 
-          {!roomEdit && selectedItem && !drag && (
+          {!roomEdit && selectedItem && selectedItem.kind !== 'opening' && !drag && ( // cửa nằm trên tường nên không có tay nắm xoay
             <Layer>
               <RotateHandle
                 item={selectedItem}

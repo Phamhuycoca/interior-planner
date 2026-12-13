@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { redo, removeOutlineVertex, removePartition, removeSelected, rotateSelectedBy, undo } from '../scene/actions';
 import { useScene } from '../scene/store';
+import { saveProjectFile } from '../scene/projectIo';
 import { useLayout } from '../ui/layoutStore';
 import { useUi } from '../ui/store';
 import { WIDE_QUERY } from '../ui/useMedia';
@@ -12,7 +13,10 @@ export function useShortcuts() {
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
-      if (mod && key === 'z') {
+      if (mod && key === 's') {
+        e.preventDefault(); // Ctrl+S = lưu dự án ra file (không để trình duyệt lưu cả trang)
+        saveProjectFile();
+      } else if (mod && key === 'z') {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();

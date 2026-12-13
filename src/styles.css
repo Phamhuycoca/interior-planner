@@ -75,3 +75,20 @@ html, body, #root { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .app, .side { transition: none !important; } }
 
 .edit-hint { position: absolute; z-index: 5; left: 12px; right: 12px; top: 10px; padding: 6px 10px; border-radius: 6px; background: rgba(15,118,110,.92); color: #fff; font-size: 12px; pointer-events: none; }
+
+/* bảng màu chọn màu module */
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatch { width: 22px; height: 22px; padding: 0; border-radius: 6px; border: 1px solid rgba(0,0,0,.2); cursor: pointer; }
+.swatch:hover { transform: scale(1.12); }
+.swatch.active { outline: 2px solid #0f766e; outline-offset: 2px; }
+
+/* chế độ tô màu */
+.canvas-wrap.painting canvas { cursor: crosshair; }
+.paint-palette { position: absolute; z-index: 6; left: 12px; top: 12px; width: 232px; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,.96); border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+.paint-head { display: flex; justify-content: space-between; align-items: center; }
+.region-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.region-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid #d1d5db; border-radius: 999px; background: #fff; cursor: pointer; font: inherit; font-size: 12px; }
+.region-chip .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); }
+.region-chip.active { border-color: #0f766e; box-shadow: 0 0 0 1px #0f766e; background: #f0fdfa; }
+
+.project-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }

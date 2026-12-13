@@ -1,5 +1,7 @@
 import { nanoid } from 'nanoid';
 import { normalizeRotation } from './geometry';
+import { isHexColor, normalizeHex } from './palette';
+import { sanitizePaint, sanitizeRoomPaint } from './paint';
 import { buildRoomPoints, normalizeLayout } from './roomTemplates';
 import { MAX_PARTITIONS, MAX_VERTICES, validateOutline, validatePartition } from './roomShape';
 import type { OutlineVertex, Partition, Placement, Room, RoomLayout, Scene, Vec2 } from './types';
@@ -87,6 +89,7 @@ function parsePartitions(v: unknown, points: Vec2[]): Partition[] {
       b: { x: Math.round(b.x), y: Math.round(b.y) },
       thickness: Math.round(o.thickness),
       ...(isNum(o.height) ? { height: Math.round(o.height) } : {}),
+      ...(isHexColor(o.color) ? { color: normalizeHex(o.color) } : {}),
     };
     if (validatePartition(p, { points }) === null) out.push(p); // vách sai (ngoài phòng, quá mỏng...) bị bỏ
   }
@@ -101,7 +104,8 @@ function parseRoom(v: unknown): Room | null {
   if (layout) {
     const points = buildRoomPoints(layout); // points luôn khớp layout
     const partitions = parsePartitions(o.partitions, points);
-    return { layout, points, height, openings: [], ...(partitions.length ? { partitions } : {}) };
+    const paint = sanitizeRoomPaint(o.paint, points.length);
+    return { layout, points, height, openings: [], ...(partitions.length ? { partitions } : {}), ...(paint ? { paint } : {}) };
   }
   if (!Array.isArray(o.points) || o.points.length < 3 || o.points.length > 64) return null;
   const points: Vec2[] = [];
@@ -111,7 +115,8 @@ function parseRoom(v: unknown): Room | null {
     points.push({ x: q.x, y: q.y });
   }
   const partitions = parsePartitions(o.partitions, points);
-  return { points, height, openings: [], ...(partitions.length ? { partitions } : {}) };
+  const paint = sanitizeRoomPaint(o.paint, points.length);
+  return { points, height, openings: [], ...(partitions.length ? { partitions } : {}), ...(paint ? { paint } : {}) };
 }
 
 function parseItem(v: unknown): Placement | null {
@@ -134,6 +139,12 @@ function parseItem(v: unknown): Placement | null {
     height: o.height,
     elevation: o.elevation,
     materials,
+    ...(o.kind === 'opening' || o.kind === 'person' ? { kind: o.kind } : {}),
+    ...(o.kind === 'opening' && (o.swing === 'single' || o.swing === 'double') ? { swing: o.swing } : {}),
+    ...(o.kind === 'opening' && (o.hinge === 'left' || o.hinge === 'right') ? { hinge: o.hinge } : {}),
+    ...(o.kind === 'opening' && o.flip === true ? { flip: true } : {}),
+    ...(isHexColor(o.color) ? { color: normalizeHex(o.color) } : {}),
+    ...(sanitizePaint(o.paint) ? { paint: sanitizePaint(o.paint) } : {}),
   };
 }
 
@@ -152,6 +163,27 @@ function parseTemplate(v: unknown): UserTemplate | null {
     room,
     items,
   };
+}
+
+/**
+ * Đọc một scene (phòng + nội thất) từ dữ liệu không đáng tin (file dự án, bản nháp trong trình duyệt).
+ * Phòng sai thì trả null; module sai bị bỏ; id trùng chỉ giữ cái đầu; tối đa MAX_ITEMS module.
+ */
+export function parseScene(v: unknown): Scene | null {
+  const o = asObj(v);
+  if (!o) return null;
+  const room = parseRoom(o.room);
+  if (!room) return null;
+  const seen = new Set<string>();
+  const items: Placement[] = [];
+  for (const raw of Array.isArray(o.items) ? o.items.slice(0, MAX_ITEMS) : []) {
+    const it = parseItem(raw);
+    if (it && !seen.has(it.id)) {
+      seen.add(it.id);
+      items.push(it);
+    }
+  }
+  return { version: 1, room, items };
 }
 
 /** Nhận mảng, hoặc object { templates: [...] } (định dạng xuất file). Mục sai bị bỏ, không làm hỏng cả danh sách. */

@@ -3,6 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useCatalog } from '../catalog/useCatalog';
+import { pickAndPaint } from '../scene/paintPick';
 import { isPlacementValid, roomBounds } from '../scene/geometry';
 import { useScene } from '../scene/store';
 import { MM } from '../scene/to3d';
@@ -10,6 +11,7 @@ import type { Room } from '../scene/types';
 import { useUi } from '../ui/store';
 import { colorFor } from './colors';
 import { ItemMesh } from './ItemMesh';
+import { PaintPalette } from './PaintPalette';
 import { RoomMesh } from './RoomMesh';
 
 type Controls = ElementRef<typeof OrbitControls>;
@@ -70,6 +72,10 @@ export function Canvas3D() {
   const items = useScene((s) => s.scene.items);
   const selectedId = useScene((s) => s.selectedId);
   const select = useScene((s) => s.select);
+  const paintMode = useUi((s) => s.paintMode);
+
+  /** Bấm vào module: chọn nó; đang ở chế độ Tô màu thì tô luôn vùng vừa bấm (xem pickAndPaint). */
+  const handlePick = (id: string, region?: string) => void pickAndPaint(id, region);
   const { byId } = useCatalog();
   const controls = useRef<Controls>(null);
 
@@ -80,7 +86,7 @@ export function Canvas3D() {
   }, [items, room]);
 
   return (
-    <div className="canvas-wrap">
+    <div className={paintMode ? 'canvas-wrap painting' : 'canvas-wrap'}>
       <Canvas
         shadows
         frameloop="demand" // chỉ vẽ lại khi scene/camera đổi, nhẹ cho máy yếu
@@ -90,18 +96,20 @@ export function Canvas3D() {
       >
         <color attach="background" args={['#eef2f7']} />
         <Lights room={room} />
-        <RoomMesh room={room} />
+        <RoomMesh room={room} items={items} />
         {items.map((it) => (
           <ItemMesh
             key={it.id}
             item={it}
-            color={colorFor(byId.get(it.moduleId)?.category)}
+            color={it.color ?? byId.get(it.moduleId)?.color ?? colorFor(byId.get(it.moduleId)?.category)}
+            tint={it.color}
             texture={byId.get(it.moduleId)?.texture}
+            module={byId.get(it.moduleId)}
             model={byId.get(it.moduleId)?.model}
             modelRotation={byId.get(it.moduleId)?.modelRotation}
             selected={it.id === selectedId}
             valid={validity.get(it.id) ?? true}
-            onSelect={select}
+            onPick={handlePick}
           />
         ))}
         <OrbitControls
@@ -113,6 +121,7 @@ export function Canvas3D() {
         />
         <CameraRig controls={controls} />
       </Canvas>
+      {paintMode && <PaintPalette />}
     </div>
   );
 }

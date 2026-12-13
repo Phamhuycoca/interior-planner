@@ -18,6 +18,28 @@ npm run build      # typecheck + build
 - **Panel phải**: chọn **mẫu phòng** (chữ nhật, chữ L, chữ U...) và nhập dài/rộng/cao trần bằng số; chọn một module để nhập **Dài / Rộng / Cao** (mm), có kiểm tra dải cho phép theo catalog.
 - Đổi phòng thì module ngoài phòng được tự dời vào chỗ trống gần nhất (một mốc hoàn tác).
 - **Mẫu của tôi** (panel phải): đặt tên rồi bấm Lưu để lưu layout hiện tại (có thể kèm nội thất đã bày); nhấp vào mẫu để áp dụng (Ctrl+Z hoàn tác). Lưu trong trình duyệt; **Xuất/Nhập JSON** để chia sẻ giữa các máy.
+- **Lưu và mở dự án**:
+  - **Tự lưu nháp**: mọi thay đổi được lưu vào trình duyệt sau chưa đến 1 giây (và ngay khi đóng/ẩn tab). Mở lại trang thì **tự khôi phục** bản thiết kế gần nhất. Bản nháp hỏng thì bị bỏ qua, không làm lỗi ứng dụng.
+  - Menu **Dự án** (đầu thanh công cụ): **Dự án mới**, **Mở dự án từ file…**, **Lưu dự án ra file** (hoặc `Ctrl+S`), **Đặt tên dự án…**. Tên dự án hiện trên nút, trên tiêu đề tab và thành tên file (bỏ dấu, ví dụ `can-ho-q7.json`).
+  - File dự án (.json) chứa phòng, vách, nội thất, cửa, người, màu, và **các module tự tạo mà thiết kế đang dùng**, nên chuyển sang máy khác mở được. Khi mở, module tự tạo chưa có được thêm vào thư viện, còn module đã có thì **không bị ghi đè**. File GLB của mô hình 3D **không đi kèm** (cần tải lại ở máy mới; trong lúc chưa có, module hiện bằng hình hộp).
+  - Mở/tạo mới khi thiết kế đang có nội dung sẽ hỏi xác nhận; lịch sử hoàn tác được xóa sau khi mở.
+  - File sai (không phải JSON, là file mẫu/module, lưu bằng phiên bản mới hơn) bị từ chối kèm lý do; chỉ phần dữ liệu sai bị bỏ, phần đúng giữ nguyên.
+- **Tô màu theo vùng** (như tô màu tranh): bấm **Tô màu** trên thanh công cụ, chọn màu (hoặc **Tẩy**) ở bảng nổi trên khung 3D rồi bấm thẳng vào từng phần để tô:
+  - nội thất dạng hộp có 4 vùng: **thân, mặt trước, mặt trên, chân đế** (vùng chưa tô theo màu thân);
+  - mô hình GLB: mỗi **vật liệu** là một vùng (tên vật liệu của mô hình); màu nhân với màu/texture gốc;
+  - cửa: cánh, khung, kính; người: áo, quần, da;
+  - căn phòng: **sàn, từng bức tường, từng vách ngăn**;
+  - panel phải, mục Màu sắc: chuyển **Theo vùng** để chọn vùng bằng nút rồi chọn màu, có "Bỏ màu vùng này" / "Bỏ hết màu vùng"; mục **Màu sàn và tường** để sơn cả sàn / mọi tường bằng số;
+  - mỗi lần bấm là một lần hoàn tác; đổi màu **Cả module** thì xóa màu từng vùng; đổi số cạnh của phòng thì bỏ màu riêng từng tường (chỉ số cạnh không còn khớp); màu theo vùng được lưu trong mẫu của tôi.
+- **Chọn màu module**: chọn một module rồi dùng mục **Màu sắc** ở panel phải: 17 ô màu gợi ý (gỗ, trung tính, màu nhấn), chọn màu tùy ý bằng bảng màu, **Màu mặc định** để quay về màu gốc, và **Áp dụng cho cả N …** để đổi màu mọi module cùng loại trong phòng (một lần hoàn tác). Màu hiện ở cả 2D (nền nhạt của ô nội thất) và 3D. Với mô hình GLB, màu được nhân với màu/texture gốc của mô hình (nên mô hình đã có texture sẽ ngả màu chứ không đổi hẳn). Cửa đi đổi màu cánh, cửa sổ đổi màu khung, người đổi màu áo. Màu riêng được lưu trong mẫu của tôi; **Thêm module** có ô "Màu mặc định" cho module tự tạo.
+- **Cửa đi và cửa sổ** (nhóm "Cửa" trong thư viện): 1 cánh, 2 cánh, trượt, lối đi không cánh, cửa sổ trượt/cố định.
+  - kéo thả hoặc nhấp: cửa tự hút vào tường (hoặc vách ngăn) gần nhất, xoay mặt trước vào trong phòng, và chỉ nằm trọn trong một đoạn tường, không chồng cửa khác;
+  - 2D vẽ ký hiệu chuẩn (cánh mở 90° và cung quét); 3D đục lỗ trên tường, có khung, cánh, kính và bệ cửa sổ;
+  - cửa có cánh mở chừa **vùng quét**: nội thất không được chắn (chân đồ cao hơn đỉnh cửa thì không tính), và không đặt được cửa vào chỗ đã có đồ chắn;
+  - panel phải: **Lật mặt** (cánh mở sang phía kia), **Đổi bản lề**, rộng cửa, cao, bệ cửa sổ; phím `R` = lật mặt;
+  - cửa trên vách ngăn đi theo vách khi kéo đầu vách; xóa vách thì xóa cửa trên vách; đổi hình phòng thì cửa bám theo tường.
+- **Người** (nhóm "Người"): đứng nam/nữ, trẻ em, ngồi, để so tỉ lệ với nội thất. Không va chạm với nội thất (ngồi lên ghế được), chỉ cần nằm trong phòng và không chạm vách; xoay tự do để đổi hướng nhìn.
+- Thêm cửa/người của riêng mình: **Thêm module** → chọn **Loại module** (Cửa đi / Cửa sổ / Người).
 - **Xoay module theo góc bất kỳ** (chéo, lệch): module là hình chữ nhật cứng, xoay không làm đổi dài/rộng/cao.
   - kéo ● phía sau module trên 2D (tự hút về bội 15° và góc song song các bức tường gần đó), hoặc nhập **Góc xoay** / bấm ±15° ở panel phải; `R` xoay 90°, `Shift+R` xoay ngược;
   - **Căn tường** (thanh công cụ, mặc định bật): kéo hoặc thả module sát tường (kể cả tường xiên và vách ngăn) thì tự xoay song song và áp sát; ưu tiên lưng module sát tường, không quay mặt trước vào tường nếu còn lựa chọn khác;

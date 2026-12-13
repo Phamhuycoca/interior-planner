@@ -94,11 +94,13 @@ const verticalOverlap = (a: Placement, b: Placement) =>
 
 /** Va chạm theo mặt bằng (hình chữ nhật xoay, SAT) và theo độ cao (tủ treo trên tủ dưới không va chạm). */
 export function collides(p: Placement, others: Placement[]): boolean {
+  if (p.kind) return false; // người và cửa không "va chạm" với nội thất (người có thể ngồi lên ghế; cửa nằm trong tường)
   const box = rectOf(p);
   const quad = quadOf(p);
   return others.some(
     (o) =>
       o.id !== p.id &&
+      !o.kind &&
       verticalOverlap(p, o) &&
       rectsOverlap(box, rectOf(o)) && // lọc nhanh bằng hộp bao trước
       convexOverlap(quad, quadOf(o)),
@@ -132,7 +134,10 @@ export function hitsPartition(p: Placement, partitions: Partition[] | undefined,
 }
 
 export function isPlacementValid(p: Placement, room: Room, items: Placement[]): boolean {
-  return quadInsideRoom(p, room) && !collides(p, items) && !hitsPartition(p, room.partitions, room.height);
+  if (p.kind === 'opening') return isOpeningValid(p, room, items);
+  if (!quadInsideRoom(p, room) || hitsPartition(p, room.partitions, room.height)) return false;
+  if (p.kind === 'person') return true; // người chỉ cần đứng trong phòng, không chạm vách
+  return !collides(p, items) && !hitsDoorSwing(p, items);
 }
 
 // ---------- Snap ----------
@@ -340,6 +345,12 @@ export function snapAngle(raw: number, wallBases: number[], step = 15, tol = 3):
  * (2) module vuông vức với trục thì hút vào tường/cạnh module khác/lưới; (3) module xoay chéo giữa phòng thì để tự do.
  */
 export function computeSnap(p: Placement, room: Room, others: Placement[], opts: SnapOptions): SnapResult {
+  if (p.kind === 'opening') {
+    // cửa chỉ nằm trên tường: hút vào đoạn tường gần nhất (tầm hút rộng hơn module thường)
+    const s = snapOpening(p, room, Math.max(opts.threshold * 4, 400));
+    return s ? { ...s, guides: [] } : { x: p.x, y: p.y, rotation: p.rotation, guides: [] };
+  }
+  if (p.kind === 'person') return { x: p.x, y: p.y, rotation: p.rotation, guides: [] };
   if (opts.alignWalls !== false) {
     const al = alignToWall(p, room, opts.threshold);
     if (al && (angleDiff(al.rotation, p.rotation) > 1e-4 || !isAxisAligned(al.wall))) {
@@ -362,13 +373,16 @@ export function computeSnap(p: Placement, room: Room, others: Placement[], opts:
 }
 
 /** Vị trí hợp lệ gần `p` nhất (quét lưới `step` mm); null nếu hết chỗ. */
-export function findFreeSpot(p: Placement, room: Room, items: Placement[], step = 100): Vec2 | null {
+export type Spot = Vec2 & { rotation?: number };
+
+export function findFreeSpot(p: Placement, room: Room, items: Placement[], step = 100): Spot | null {
+  if (p.kind === 'opening') return findOpeningSpot(p, room, items);
   if (isPlacementValid(p, room, items)) return { x: p.x, y: p.y };
   const { w, d } = footprint(p);
   const b = roomBounds(room);
   // phòng rất lớn: tăng bước quét để không phải thử hàng chục nghìn vị trí
   step = Math.max(step, Math.ceil(Math.max(b.maxX - b.minX, b.maxY - b.minY) / 150 / 50) * 50);
-  let best: Vec2 | null = null;
+  let best: Spot | null = null;
   let bestDist = Infinity;
   for (let x = b.minX + w / 2; x <= b.maxX - w / 2 + 1e-6; x += step) {
     for (let y = b.minY + d / 2; y <= b.maxY - d / 2 + 1e-6; y += step) {
@@ -381,4 +395,183 @@ export function findFreeSpot(p: Placement, room: Room, items: Placement[], step 
     }
   }
   return best;
+}
+
+
+// ---------- cửa đi / cửa sổ ----------
+const MIN_OPENING_WALL = 300;
+
+/** Đoạn tường có thể gắn cửa: cạnh phòng (đường tường) và đường tim của vách ngăn. */
+export interface HostWall {
+  id: string; // 'e<chỉ số cạnh>' hoặc 'p<id vách>'
+  a: Vec2;
+  b: Vec2;
+  dir: Vec2;
+  n: Vec2; // pháp tuyến đơn vị: cạnh phòng hướng vào trong; vách hướng sang một bên bất kỳ
+  len: number;
+  twoSided: boolean; // vách: cửa có thể quay mặt sang cả hai bên
+}
+
+export function openingWalls(room: Room): HostWall[] {
+  const out: HostWall[] = [];
+  const pts = room.points;
+  const cw = signedArea(pts) >= 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < MIN_OPENING_WALL) continue; // mắt cung bo góc quá ngắn để gắn cửa
+    const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    out.push({ id: `e${i}`, a, b, dir, n: cw ? { x: -dir.y, y: dir.x } : { x: dir.y, y: -dir.x }, len, twoSided: false });
+  }
+  for (const w of room.partitions ?? []) {
+    const len = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y);
+    if (len < MIN_OPENING_WALL) continue;
+    const dir = { x: (w.b.x - w.a.x) / len, y: (w.b.y - w.a.y) / len };
+    out.push({ id: `p${w.id}`, a: w.a, b: w.b, dir, n: { x: -dir.y, y: dir.x }, len, twoSided: true });
+  }
+  return out;
+}
+
+/** Hướng mặt trước (+y cục bộ) của module có góc xoay `deg`. */
+export const frontOf = (deg: number): Vec2 => {
+  const { cos, sin } = cosSin(deg);
+  return { x: -sin, y: cos };
+};
+/** Góc xoay để mặt trước hướng theo vector đơn vị f. */
+export const rotationForFront = (f: Vec2) => round2(normalizeRotation((Math.atan2(-f.x, f.y) * 180) / Math.PI));
+
+/** Đoạn tường mà cửa đang nằm trên (tâm trên đường tường, mặt trước vuông góc với tường). */
+export function hostOf(
+  p: Pick<Placement, 'x' | 'y' | 'rotation'>,
+  room: Room,
+  tol = 1.5,
+): { wall: HostWall; t: number } | null {
+  const f = frontOf(p.rotation);
+  const cosTol = Math.cos((0.5 * Math.PI) / 180);
+  for (const w of openingWalls(room)) {
+    const dx = p.x - w.a.x;
+    const dy = p.y - w.a.y;
+    const t = dx * w.dir.x + dy * w.dir.y;
+    const perp = dx * w.n.x + dy * w.n.y;
+    if (Math.abs(perp) > tol || t < -tol || t > w.len + tol) continue;
+    if (Math.abs(f.x * w.n.x + f.y * w.n.y) < cosTol) continue;
+    return { wall: w, t };
+  }
+  return null;
+}
+
+/** Vùng cánh cửa quét khi mở (các hình quạt lồi, hệ tọa độ thế giới). Rỗng nếu cửa không có cánh mở. */
+export function swingPolys(p: Placement): Vec2[][] {
+  if (!p.swing) return [];
+  const { cos, sin } = cosSin(p.rotation);
+  const world = (lx: number, ly: number): Vec2 => ({ x: p.x + lx * cos - ly * sin, y: p.y + lx * sin + ly * cos });
+  // quạt tâm bản lề (hx, 0), bán kính r: từ cánh mở vuông góc (hx, r) tới cánh đóng (hx + dir·r, 0)
+  const sector = (hx: number, r: number, dir: 1 | -1): Vec2[] => {
+    const pts = [world(hx, 0)];
+    for (let k = 0; k <= 8; k++) {
+      const phi = (Math.PI / 2) * (k / 8);
+      pts.push(world(hx + dir * r * Math.sin(phi), r * Math.cos(phi)));
+    }
+    return pts;
+  };
+  const w = p.width;
+  if (p.swing === 'double') return [sector(-w / 2, w / 2, 1), sector(w / 2, w / 2, -1)];
+  const rightHinge = p.hinge === 'right';
+  return [rightHinge ? sector(w / 2, w, -1) : sector(-w / 2, w, 1)];
+}
+
+/** Nội thất chắn vùng quét của một cánh cửa nào đó (chân đồ cao hơn đỉnh cửa thì không chắn). */
+export function hitsDoorSwing(p: Placement, items: Placement[]): boolean {
+  if (p.kind) return false;
+  const quad = quadOf(p);
+  return items.some(
+    (o) =>
+      o.kind === 'opening' &&
+      !!o.swing &&
+      p.elevation < o.elevation + o.height &&
+      swingPolys(o).some((poly) => convexOverlap(quad, poly)),
+  );
+}
+
+const intervalOverlap = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0);
+
+export function isOpeningValid(p: Placement, room: Room, items: Placement[]): boolean {
+  if (!(p.elevation >= 0) || p.elevation + p.height > room.height + 1e-6) return false;
+  const host = hostOf(p, room);
+  if (!host) return false;
+  const half = p.width / 2;
+  if (host.t - half < -1 || host.t + half > host.wall.len + 1) return false; // phải nằm trọn trong một đoạn tường
+  for (const o of items) {
+    if (o.id === p.id || o.kind !== 'opening') continue;
+    const h2 = hostOf(o, room);
+    if (h2 && h2.wall.id === host.wall.id && intervalOverlap(host.t - half, host.t + half, h2.t - o.width / 2, h2.t + o.width / 2) > 1) {
+      return false; // hai cửa không chồng lên nhau
+    }
+  }
+  const polys = swingPolys(p);
+  if (polys.length) {
+    // không đặt cửa vào chỗ đã có đồ chắn lối mở cánh
+    for (const o of items) {
+      if (o.id === p.id || o.kind || p.elevation + p.height <= o.elevation) continue;
+      const q = quadOf(o);
+      if (polys.some((poly) => convexOverlap(q, poly))) return false;
+    }
+  }
+  return true;
+}
+
+/** Hút cửa vào đoạn tường gần nhất trong tầm `reach` (mm): đặt tâm lên đường tường, xoay mặt trước vào trong. */
+export function snapOpening(p: Placement, room: Room, reach: number): { x: number; y: number; rotation: number } | null {
+  let best: { x: number; y: number; rotation: number; dist: number } | null = null;
+  const half = p.width / 2;
+  for (const w of openingWalls(room)) {
+    if (w.len < p.width) continue;
+    const dx = p.x - w.a.x;
+    const dy = p.y - w.a.y;
+    const t = dx * w.dir.x + dy * w.dir.y;
+    const perp = dx * w.n.x + dy * w.n.y;
+    const dist = Math.hypot(perp, Math.max(0, -t, t - w.len));
+    if (dist > reach) continue;
+    const tt = Math.min(w.len - half, Math.max(half, Math.round(t / 10) * 10));
+    const side = (w.twoSided ? (perp >= 0 ? 1 : -1) : 1) * (p.flip ? -1 : 1);
+    const f = { x: w.n.x * side, y: w.n.y * side };
+    if (!best || dist < best.dist) {
+      best = { x: w.a.x + w.dir.x * tt, y: w.a.y + w.dir.y * tt, rotation: rotationForFront(f), dist };
+    }
+  }
+  return best && { x: best.x, y: best.y, rotation: best.rotation };
+}
+
+/** Vị trí hợp lệ gần nhất trên một bức tường: bắt đầu từ chỗ hút gần `p`, rồi trượt dọc tường, rồi sang tường khác. */
+export function findOpeningSpot(p: Placement, room: Room, items: Placement[], step = 100): Spot | null {
+  const half = p.width / 2;
+  const walls = openingWalls(room).filter((w) => w.len >= p.width);
+  if (!walls.length) return null;
+  const rank = (w: HostWall) => {
+    const dx = p.x - w.a.x;
+    const dy = p.y - w.a.y;
+    const t = dx * w.dir.x + dy * w.dir.y;
+    return Math.hypot(dx * w.n.x + dy * w.n.y, Math.max(0, -t, t - w.len));
+  };
+  const ordered = [...walls].sort((a, b) => rank(a) - rank(b)); // tường gần nhất trước
+  for (const w of ordered) {
+    const dx = p.x - w.a.x;
+    const dy = p.y - w.a.y;
+    const t0 = Math.min(w.len - half, Math.max(half, dx * w.dir.x + dy * w.dir.y));
+    const perp = dx * w.n.x + dy * w.n.y;
+    const sides: (1 | -1)[] = w.twoSided ? (perp >= 0 ? [1, -1] : [-1, 1]) : [1];
+    for (let off = 0; off <= w.len; off += step) {
+      for (const dt of off === 0 ? [0] : [off, -off]) {
+        const t = t0 + dt;
+        if (t < half - 1e-6 || t > w.len - half + 1e-6) continue;
+        for (const sd of sides) {
+          const f = { x: w.n.x * sd * (p.flip ? -1 : 1), y: w.n.y * sd * (p.flip ? -1 : 1) };
+          const cand = { x: w.a.x + w.dir.x * t, y: w.a.y + w.dir.y * t, rotation: rotationForFront(f) };
+          if (isOpeningValid({ ...p, ...cand }, room, items)) return cand;
+        }
+      }
+    }
+  }
+  return null;
 }

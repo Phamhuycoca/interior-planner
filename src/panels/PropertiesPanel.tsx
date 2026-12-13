@@ -1,21 +1,28 @@
-import { Button, Card, Flex, Select, Space, Typography } from 'antd';
+import { useMemo, useState } from 'react';
+import { Button, Card, ColorPicker, Flex, Segmented, Select, Space, Typography } from 'antd';
 import {
-  AlignLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, RotateRightOutlined,
+  AlignLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, RotateRightOutlined, SwapOutlined,
 } from '@ant-design/icons';
 import { useCatalog } from '../catalog/useCatalog';
 import {
-  addPartition, alignSelectedToWall, applyRoomLayout, applyRoomTemplate, convertToPoly, insertOutlineVertex,
+  addPartition, alignSelectedToWall, applyRoomLayout, applyRoomTemplate, clearItemPaint, convertToPoly, flipOpening,
+  insertOutlineVertex, paintItemRegion, paintRoomRegion,
   removeOutlineVertex, removePartition, removeSelected, resizeItem, rotateSelected, rotateSelectedBy,
-  setItemRotation, setOutlineEdgeLength, setOutlineVertex, setPartitionLength, updatePartition,
+  setItemColor, setItemRotation, setModuleColor, setOutlineEdgeLength, setOutlineVertex, setPartitionLength, toggleHinge,
+  updatePartition,
 } from '../scene/actions';
 import { itemLimits } from '../scene/limits';
 import { buildRoomPoints, layoutLimits, ROOM_TEMPLATES } from '../scene/roomTemplates';
+import { DEFAULT_FLOOR, DEFAULT_WALL, SWATCHES, shade } from '../scene/palette';
+import { regionsFor } from '../scene/paint';
 import { MAX_RADIUS, MAX_THICKNESS, MIN_THICKNESS, outlineEdges, partitionLength } from '../scene/roomShape';
 import { useScene } from '../scene/store';
-import type { OutlineVertex, RoomLayout } from '../scene/types';
+import type { CatalogModule, OutlineVertex, Placement, RoomLayout } from '../scene/types';
 import { MiniNumField, NumField } from '../ui/NumField';
 import { useUi } from '../ui/store';
 import { useControlSize } from '../ui/useMedia';
+import { colorFor } from '../view3d/colors';
+import { useModelRegions } from '../view3d/regions';
 import { PolyThumb } from './PolyThumb';
 import { UserTemplatesSection } from './UserTemplatesSection';
 
@@ -194,6 +201,7 @@ function RoomSection() {
       ) : (
         <Text type="secondary" style={{ display: 'block', marginTop: 6 }}>Phòng tùy chỉnh. Chọn một mẫu ở trên để bắt đầu.</Text>
       )}
+      <RoomPaintSection />
       <div style={{ height: 8 }} />
       <NumField label="Cao trần" unit="m" decimals={2} value={m(room.height)} min={2} max={5}
         onCommit={(v) => (layout ? applyRoomLayout(layout, mm(v)) : undefined)} />
@@ -277,6 +285,157 @@ function PartitionsSection() {
   );
 }
 
+/** Màu mặc định của một vùng khi chưa tô riêng (để hiển thị chấm màu cạnh tên vùng). */
+function defaultRegionColor(item: Placement, mod: CatalogModule | undefined, id: string): string {
+  const base = item.color ?? mod?.color ?? colorFor(mod?.category);
+  if (item.kind === 'person') return id === 'shirt' ? (item.color ?? mod?.person?.color ?? '#64748b') : id === 'pants' ? '#334155' : '#f1c27d';
+  if (item.kind === 'opening') {
+    if (mod?.opening?.type === 'window') return id === 'glass' ? '#93c5fd' : (item.color ?? mod?.color ?? '#e7e5e4');
+    return id === 'leaf' ? (item.color ?? mod?.color ?? '#b45309') : '#e7e5e4';
+  }
+  if (mod?.model) return item.color ?? '#ffffff';
+  const body = item.paint?.body ?? base;
+  return id === 'body' ? base : id === 'front' ? shade(body, 0.07) : body;
+}
+
+/**
+ * Chọn màu cho module đang chọn. "Cả module": một màu cho tất cả; "Theo vùng": chọn vùng (thân, mặt trước, mặt trên,
+ * chân đế... hoặc từng vật liệu của mô hình GLB) rồi chọn màu cho vùng đó. Cũng có thể tô trực tiếp trong 3D (nút Tô màu).
+ */
+function ColorSection({ item, mod }: { item: Placement; mod?: CatalogModule }) {
+  const sz = useControlSize();
+  const same = useScene((s) => s.scene.items.filter((i) => i.moduleId === item.moduleId).length);
+  const glb = useModelRegions((s) => (mod?.model ? s.byModel[mod.model] : undefined));
+  const regions = useMemo(() => regionsFor(item, mod, glb ?? []), [item, mod, glb]);
+  const paintRegion = useUi((s) => s.paintRegion);
+  const setPaintRegion = useUi((s) => s.setPaintRegion);
+  const setPaintColor = useUi((s) => s.setPaintColor);
+  const [mode, setMode] = useState<'all' | 'region'>(item.paint ? 'region' : 'all');
+  const active = regions.find((r) => r.id === paintRegion)?.id ?? regions[0]?.id ?? null;
+  const byRegion = mode === 'region' && active !== null;
+  const fallback = item.kind === 'person' ? (mod?.person?.color ?? '#64748b') : (mod?.color ?? colorFor(mod?.category));
+  const name = mod?.name ?? item.moduleId;
+  const label = item.kind === 'person' ? 'Màu áo' : item.kind === 'opening' ? (mod?.opening?.type === 'window' ? 'Màu khung' : 'Màu cánh cửa') : 'Màu sắc';
+  const current = byRegion ? (item.paint?.[active as string] ?? defaultRegionColor(item, mod, active as string)) : (item.color ?? fallback);
+  const selectedHex = byRegion ? item.paint?.[active as string] : item.color;
+
+  const pick = (hex: string) => {
+    setPaintColor(hex); // đồng bộ với cọ ở chế độ Tô màu
+    if (byRegion) paintItemRegion(item.id, active as string, hex);
+    else setItemColor(item.id, hex);
+  };
+
+  return (
+    <div style={{ margin: '8px 0 4px' }}>
+      <Flex justify="space-between" align="center" style={{ marginBottom: 4 }}>
+        <Text strong>{label}</Text>
+        <Segmented
+          size="small"
+          value={mode}
+          onChange={(v) => setMode(v as 'all' | 'region')}
+          options={[{ label: 'Cả module', value: 'all' }, { label: 'Theo vùng', value: 'region' }]}
+        />
+      </Flex>
+
+      {mode === 'region' && (
+        regions.length === 0 ? (
+          <Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 6 }}>
+            Mô hình 3D chưa tải xong. Mở chế độ 2D + 3D để xem danh sách vùng (vật liệu) của mô hình.
+          </Text>
+        ) : (
+          <div className="region-chips" role="group" aria-label="Vùng tô màu">
+            {regions.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className={r.id === active ? 'region-chip active' : 'region-chip'}
+                aria-pressed={r.id === active}
+                onClick={() => setPaintRegion(r.id)}
+              >
+                <span className="dot" style={{ background: item.paint?.[r.id] ?? defaultRegionColor(item, mod, r.id) }} />
+                {r.name}
+              </button>
+            ))}
+          </div>
+        )
+      )}
+
+      <div className="swatches" role="group" aria-label="Bảng màu">
+        {SWATCHES.map((sw) => (
+          <button
+            key={sw.hex}
+            type="button"
+            className={selectedHex === sw.hex ? 'swatch active' : 'swatch'}
+            style={{ background: sw.hex }}
+            title={sw.name}
+            aria-label={sw.name}
+            aria-pressed={selectedHex === sw.hex}
+            onClick={() => pick(sw.hex)}
+          />
+        ))}
+      </div>
+      <Flex gap={8} align="center" wrap style={{ marginTop: 6 }}>
+        <ColorPicker size="small" disabledAlpha showText value={current} onChangeComplete={(c) => pick(c.toHexString())} />
+        {byRegion && (
+          <>
+            <Button size={sz} disabled={!item.paint?.[active as string]} onClick={() => paintItemRegion(item.id, active as string, undefined)}>
+              Bỏ màu vùng này
+            </Button>
+            <Button size={sz} disabled={!item.paint} onClick={() => clearItemPaint(item.id)}>
+              Bỏ hết màu vùng
+            </Button>
+          </>
+        )}
+        <Button size={sz} disabled={!item.color && !item.paint} onClick={() => setItemColor(item.id, undefined)}>
+          Màu mặc định
+        </Button>
+        {!byRegion && same > 1 && (
+          <Button
+            size={sz}
+            onClick={() => {
+              const n = setModuleColor(item.moduleId, item.color);
+              if (n > 0) useUi.getState().showToast(`Đã đổi màu ${n} ${name}`);
+            }}
+          >
+            Áp dụng cho cả {same} {name}
+          </Button>
+        )}
+      </Flex>
+    </div>
+  );
+}
+
+/** Màu sàn và tường (tất cả). Muốn tô riêng từng tường/vách thì dùng chế độ Tô màu trong 3D. */
+function RoomPaintSection() {
+  const sz = useControlSize();
+  const room = useScene((s) => s.scene.room);
+  const hasWallPaint = Boolean(room.paint?.wall || room.paint?.walls);
+  return (
+    <div style={{ margin: '12px 0 4px' }}>
+      <Text strong style={{ display: 'block', marginBottom: 6 }}>Màu sàn và tường</Text>
+      <Flex align="center" gap={8} style={{ marginBottom: 6 }}>
+        <span className="lbl" style={{ width: 90, color: '#475569', fontSize: 13 }}>Sàn</span>
+        <ColorPicker size="small" disabledAlpha showText value={room.paint?.floor ?? DEFAULT_FLOOR}
+          onChangeComplete={(c) => paintRoomRegion({ kind: 'floor' }, c.toHexString())} />
+        <Button size={sz} aria-label="Sàn: màu mặc định" disabled={!room.paint?.floor} onClick={() => paintRoomRegion({ kind: 'floor' }, undefined)}>
+          Mặc định
+        </Button>
+      </Flex>
+      <Flex align="center" gap={8} style={{ marginBottom: 6 }}>
+        <span className="lbl" style={{ width: 90, color: '#475569', fontSize: 13 }}>Tường (tất cả)</span>
+        <ColorPicker size="small" disabledAlpha showText value={room.paint?.wall ?? DEFAULT_WALL}
+          onChangeComplete={(c) => paintRoomRegion({ kind: 'walls' }, c.toHexString())} />
+        <Button size={sz} aria-label="Tường: màu mặc định" disabled={!hasWallPaint} onClick={() => paintRoomRegion({ kind: 'walls' }, undefined)}>
+          Mặc định
+        </Button>
+      </Flex>
+      <Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+        Tô riêng từng tường hoặc vách: bật "Tô màu" trên thanh công cụ rồi bấm vào tường trong 3D.
+      </Text>
+    </div>
+  );
+}
+
 function ModuleSection() {
   const sz = useControlSize();
   const room = useScene((s) => s.scene.room);
@@ -293,38 +452,60 @@ function ModuleSection() {
   const mod = byId.get(item.moduleId);
   const lim = itemLimits(mod, item, room.height);
   const isWall = mod?.mount === 'wall';
+  const isOpening = item.kind === 'opening';
+  const isWindow = mod?.opening?.type === 'window';
 
   return (
     <section>
-      <Title level={5}>Module đã chọn</Title>
+      <Title level={5}>{isOpening ? (isWindow ? 'Cửa sổ đã chọn' : 'Cửa đã chọn') : item.kind === 'person' ? 'Người đã chọn' : 'Module đã chọn'}</Title>
       <Text strong style={{ display: 'block', marginBottom: 8 }}>{mod?.name ?? item.moduleId}</Text>
-      <NumField label="Dài" unit="mm" value={item.width} min={lim.width[0]} max={lim.width[1]}
-        hint={`Chiều mặt trước · ${rangeText(lim.width)}`} onCommit={(v) => resizeItem(item.id, { width: v })} />
-      <NumField label="Rộng" unit="mm" value={item.depth} min={lim.depth[0]} max={lim.depth[1]}
-        hint={`Độ sâu · ${rangeText(lim.depth)}`} onCommit={(v) => resizeItem(item.id, { depth: v })} />
+      <NumField label={isOpening ? 'Rộng cửa' : 'Dài'} unit="mm" value={item.width} min={lim.width[0]} max={lim.width[1]}
+        hint={isOpening ? `Chiều ngang ô cửa · ${rangeText(lim.width)}` : `Chiều mặt trước · ${rangeText(lim.width)}`}
+        onCommit={(v) => resizeItem(item.id, { width: v })} />
+      {!isOpening && (
+        <NumField label="Rộng" unit="mm" value={item.depth} min={lim.depth[0]} max={lim.depth[1]}
+          hint={`Độ sâu · ${rangeText(lim.depth)}`} onCommit={(v) => resizeItem(item.id, { depth: v })} />
+      )}
       <NumField label="Cao" unit="mm" value={item.height} min={lim.height[0]} max={lim.height[1]}
         hint={rangeText(lim.height)} onCommit={(v) => resizeItem(item.id, { height: v })} />
-      {isWall && (
-        <NumField label="Cách sàn" unit="mm" value={item.elevation} min={lim.elevation[0]} max={lim.elevation[1]}
+      {isWall && (!isOpening || isWindow) && (
+        <NumField label={isWindow ? 'Bệ cửa sổ' : 'Cách sàn'} unit="mm" value={item.elevation} min={lim.elevation[0]} max={lim.elevation[1]}
           hint={rangeText(lim.elevation)} onCommit={(v) => resizeItem(item.id, { elevation: v })} />
       )}
-      <NumField label="Góc xoay" unit="°" decimals={1} value={item.rotation} min={0} max={360}
-        hint="Kéo ● phía sau module trên 2D để xoay tự do. Kích thước không đổi."
-        onCommit={(v) => setItemRotation(item.id, v)} />
-      <Space wrap style={{ margin: '2px 0 6px' }}>
-        <Button size={sz} onClick={() => rotateSelectedBy(-15)}>−15°</Button>
-        <Button size={sz} onClick={() => rotateSelectedBy(15)}>+15°</Button>
-        <Button size={sz} icon={<AlignLeftOutlined />} onClick={alignSelectedToWall}>
-          Căn theo tường gần nhất
-        </Button>
-      </Space>
+
+      {isOpening ? (
+        <Space wrap style={{ margin: '2px 0 6px' }}>
+          <Button size={sz} icon={<SwapOutlined />} onClick={() => flipOpening(item.id)}>
+            Lật mặt (đổi phía mở)
+          </Button>
+          {item.swing === 'single' && (
+            <Button size={sz} onClick={() => toggleHinge(item.id)}>Đổi bản lề</Button>
+          )}
+        </Space>
+      ) : (
+        <>
+          <NumField label={item.kind === 'person' ? 'Hướng nhìn' : 'Góc xoay'} unit="°" decimals={1} value={item.rotation} min={0} max={360}
+            hint="Kéo ● phía sau trên 2D để xoay tự do. Kích thước không đổi."
+            onCommit={(v) => setItemRotation(item.id, v)} />
+          <Space wrap style={{ margin: '2px 0 6px' }}>
+            <Button size={sz} onClick={() => rotateSelectedBy(-15)}>−15°</Button>
+            <Button size={sz} onClick={() => rotateSelectedBy(15)}>+15°</Button>
+            {!item.kind && (
+              <Button size={sz} icon={<AlignLeftOutlined />} onClick={alignSelectedToWall}>
+                Căn theo tường gần nhất
+              </Button>
+            )}
+          </Space>
+        </>
+      )}
+      <ColorSection item={item} mod={mod} />
       <Space wrap style={{ marginTop: 6 }}>
         {mod && (
           <Button size={sz} icon={<ReloadOutlined />} onClick={() => resizeItem(item.id, { ...mod.size })}>
             Kích thước mặc định
           </Button>
         )}
-        <Button size={sz} icon={<RotateRightOutlined />} onClick={rotateSelected}>Xoay</Button>
+        {!isOpening && <Button size={sz} icon={<RotateRightOutlined />} onClick={rotateSelected}>Xoay 90°</Button>}
         <Button size={sz} danger icon={<DeleteOutlined />} onClick={removeSelected}>Xóa</Button>
       </Space>
     </section>

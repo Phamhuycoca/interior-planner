@@ -1,10 +1,11 @@
 import { useStore } from 'zustand';
 import { Badge, Button, Divider, Segmented, Tooltip } from 'antd';
 import {
-  AimOutlined, AppstoreOutlined, BorderOuterOutlined, DeleteOutlined, EditOutlined, RedoOutlined, RotateRightOutlined, SettingOutlined, UndoOutlined,
+  AimOutlined, AppstoreOutlined, BgColorsOutlined, BorderOuterOutlined, DeleteOutlined, EditOutlined, RedoOutlined, RotateRightOutlined, SettingOutlined, UndoOutlined,
 } from '@ant-design/icons';
 import { redo, removeSelected, rotateSelected, undo } from '../scene/actions';
 import { useScene } from '../scene/store';
+import { ProjectMenu } from '../panels/ProjectMenu';
 import { useUi, type ViewMode } from '../ui/store';
 
 interface Props {
@@ -23,6 +24,8 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
   const requestFit = useUi((s) => s.requestFit);
   const alignWalls = useUi((s) => s.alignWalls);
   const setAlignWalls = useUi((s) => s.setAlignWalls);
+  const paintMode = useUi((s) => s.paintMode);
+  const setPaintMode = useUi((s) => s.setPaintMode);
   const roomEdit = useUi((s) => s.roomEdit);
   const setRoomEdit = useUi((s) => s.setRoomEdit);
   const viewMode = useUi((s) => s.viewMode);
@@ -30,6 +33,7 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
 
   return (
     <div className="toolbar">
+      <ProjectMenu />
       <Tooltip title={wide ? (leftActive ? 'Ẩn thư viện ( [ )' : 'Hiện thư viện ( [ )') : 'Mở thư viện'}>
         <Button
           type={leftActive ? 'primary' : 'default'}
@@ -89,6 +93,18 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
       <Tooltip title="Vừa khung">
         <Button icon={<AimOutlined />} onClick={requestFit} aria-label="Vừa khung">
           <span className="btn-label">Vừa khung</span>
+        </Button>
+      </Tooltip>
+      <Tooltip title="Tô màu: chọn màu rồi bấm vào từng phần trong 3D (nội thất, sàn, tường, vách)">
+        <Button
+          type={paintMode ? 'primary' : 'default'}
+          ghost={paintMode}
+          icon={<BgColorsOutlined />}
+          onClick={() => setPaintMode(!paintMode)}
+          aria-label="Tô màu"
+          aria-pressed={paintMode}
+        >
+          <span className="btn-label">Tô màu</span>
         </Button>
       </Tooltip>
       <Tooltip title="Sửa hình phòng và vách ngăn: kéo đỉnh, bấm dấu + giữa cạnh để thêm đỉnh">

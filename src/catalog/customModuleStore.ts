@@ -10,6 +10,7 @@ interface ModuleState {
   update: (m: CatalogModule) => void;
   remove: (id: string) => void;
   importFrom: (raw: unknown) => number; // gộp theo id (trùng id thì ghi đè), trả về số module nhận được
+  addMissing: (list: CatalogModule[]) => number; // chỉ thêm module chưa có (theo id), không ghi đè bản của người dùng
 }
 
 export const useCustomModules = create<ModuleState>()(
@@ -23,6 +24,17 @@ export const useCustomModules = create<ModuleState>()(
       },
       update: (m) => set((s) => ({ modules: s.modules.map((x) => (x.id === m.id ? m : x)) })),
       remove: (id) => set((s) => ({ modules: s.modules.filter((m) => m.id !== id) })),
+      addMissing: (list) => {
+        const merged = [...get().modules];
+        let added = 0;
+        for (const m of list) {
+          if (merged.some((x) => x.id === m.id) || merged.length >= MAX_CUSTOM) continue;
+          merged.push(m);
+          added++;
+        }
+        if (added) set({ modules: merged });
+        return added;
+      },
       importFrom: (raw) => {
         const merged = [...get().modules];
         let applied = 0;

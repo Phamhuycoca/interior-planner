@@ -93,9 +93,13 @@ export function CatalogPanel({ embedded = false, onAdded }: Props) {
                       {m.model && <Tag color="geekblue" variant="filled" style={{ margin: 0 }}>3D</Tag>}
                     </Space>
                     <Text type="secondary" style={{ fontSize: 12 }}>
-                      {m.size.width} × {m.size.depth} × {m.size.height} mm
+                      {m.kind === 'opening'
+                        ? `Rộng ${m.size.width} × cao ${m.size.height} mm`
+                        : `${m.size.width} × ${m.size.depth} × ${m.size.height} mm`}
                     </Text>
-                    <Text style={{ fontSize: 12, color: '#0f766e' }}>{fmtPrice(m.price)}</Text>
+                    <Text style={{ fontSize: 12, color: '#0f766e' }}>
+                      {m.kind === 'person' ? 'Tham chiếu tỉ lệ' : fmtPrice(m.price)}
+                    </Text>
                   </div>
                   {m.custom && (
                     <Flex vertical onClick={(e) => e.stopPropagation()}>
