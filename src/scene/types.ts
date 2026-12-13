@@ -72,6 +72,7 @@ export interface Placement {
   depth: number;
   height: number;
   elevation: number; // 0 = đứng sàn, >0 = treo tường (cửa sổ: độ cao bệ cửa)
+  elevation: number; // 0 = đứng sàn, >0 = treo tường (cửa sổ: độ cao bệ cửa)
   materials: Record<string, string>; // slot -> materialId
   kind?: 'opening' | 'person'; // thiếu = nội thất. 'opening' = cửa đi/cửa sổ nằm trên tường; 'person' = người (tham chiếu tỉ lệ)
   swing?: 'single' | 'double'; // cửa đi có cánh mở: chừa vùng quét cánh, đồ đạc không được chắn
@@ -104,6 +105,10 @@ export interface CatalogModule {
   texture?: string; // ảnh mặt trước dán lên hộp (URL hoặc data URL)
   price: number;
   custom?: boolean; // module do người dùng tự thêm
+  color?: string; // màu mặc định (#rrggbb); thiếu = theo nhóm
+  kind?: 'opening' | 'person'; // thiếu = nội thất
+  opening?: { type: 'door' | 'window'; style: 'swing' | 'double' | 'sliding' | 'open' | 'fixed' };
+  person?: { pose: 'stand' | 'sit'; color: string };
   color?: string; // màu mặc định (#rrggbb); thiếu = theo nhóm
   kind?: 'opening' | 'person'; // thiếu = nội thất
   opening?: { type: 'door' | 'window'; style: 'swing' | 'double' | 'sliding' | 'open' | 'fixed' };

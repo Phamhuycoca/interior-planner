@@ -5,6 +5,8 @@ import { GRID } from './constants';
 import {
   alignToWall, computeSnap, findFreeSpot, footprint, frontOf, hostOf, isPlacementValid, normalizeRotation, roomBounds,
   rotationForFront,
+  alignToWall, computeSnap, findFreeSpot, footprint, frontOf, hostOf, isPlacementValid, normalizeRotation, roomBounds,
+  rotationForFront,
 } from './geometry';
 import { findModule } from '../catalog/useCatalog';
 import { isHexColor, normalizeHex } from './palette';
@@ -33,6 +35,12 @@ export function createPlacement(m: CatalogModule, at: Vec2): Placement {
         ? { swing: 'double' as const }
         : { swing: 'single' as const, hinge: 'left' as const }
       : {}),
+    ...(m.kind ? { kind: m.kind } : {}),
+    ...(m.kind === 'opening' && m.opening?.type === 'door' && (m.opening.style === 'swing' || m.opening.style === 'double')
+      ? m.opening.style === 'double'
+        ? { swing: 'double' as const }
+        : { swing: 'single' as const, hinge: 'left' as const }
+      : {}),
   };
 }
 
@@ -48,6 +56,7 @@ export function placeModule(m: CatalogModule, at: Vec2, threshold: number): bool
   const placed = { ...base, x: snapped.x, y: snapped.y, rotation: snapped.rotation }; // thả gần tường xiên thì tự song song tường
   const spot = findFreeSpot(placed, scene.room, scene.items);
   if (!spot) {
+    useUi.getState().showToast(m.kind === 'opening' ? 'Không còn chỗ trên tường cho cửa này' : 'Không còn chỗ trống cho module này');
     useUi.getState().showToast(m.kind === 'opening' ? 'Không còn chỗ trên tường cho cửa này' : 'Không còn chỗ trống cho module này');
     return false;
   }
@@ -66,6 +75,10 @@ export function setItemRotation(id: string, deg: number, mode: 'relocate' | 'str
   const it = scene.items.find((i) => i.id === id);
   if (!it) return false;
   const toast = useUi.getState().showToast;
+  if (it.kind === 'opening') {
+    toast('Cửa nằm trên tường nên không xoay tự do, chỉ lật mặt được');
+    return false;
+  }
   if (it.kind === 'opening') {
     toast('Cửa nằm trên tường nên không xoay tự do, chỉ lật mặt được');
     return false;
@@ -94,6 +107,9 @@ export function rotateSelectedBy(delta: number): void {
   if (!it) return;
   if (it.kind === 'opening') flipOpening(it.id); // phím R với cửa = lật mặt
   else setItemRotation(it.id, it.rotation + delta);
+  if (!it) return;
+  if (it.kind === 'opening') flipOpening(it.id); // phím R với cửa = lật mặt
+  else setItemRotation(it.id, it.rotation + delta);
 }
 
 export const rotateSelected = () => rotateSelectedBy(90);
@@ -118,6 +134,10 @@ export function alignSelectedToWall(): boolean {
   const it = scene.items.find((i) => i.id === selectedId);
   if (!it) return false;
   const toast = useUi.getState().showToast;
+  if (it.kind) {
+    toast(it.kind === 'opening' ? 'Cửa luôn nằm trên tường' : 'Không áp dụng cho người');
+    return false;
+  }
   if (it.kind) {
     toast(it.kind === 'opening' ? 'Cửa luôn nằm trên tường' : 'Không áp dụng cho người');
     return false;
@@ -293,6 +313,7 @@ function applyRoom(roomIn: Room, itemsOverride?: Placement[]): { moved: number; 
   let moved = 0;
   let stuck = 0;
   for (const it of itemsOverride ?? scene.items) {
+  for (const it of itemsOverride ?? scene.items) {
     let cur = it;
     if (!isPlacementValid(cur, room, placed)) {
       const spot = findFreeSpot(cur, room, placed);
@@ -436,6 +457,30 @@ function carryOpenings(items: Placement[], oldRoom: Room, oldW: Partition, newW:
   });
 }
 
+/** Cửa nằm trên vách `oldW` đi theo vách khi vách đổi vị trí/độ dài: giữ tỉ lệ vị trí và phía mở cánh. */
+function carryOpenings(items: Placement[], oldRoom: Room, oldW: Partition, newW: Partition): Placement[] {
+  const lenOld = partitionLength(oldW);
+  const lenNew = partitionLength(newW);
+  if (lenOld === 0 || lenNew === 0) return items;
+  const dir = { x: (newW.b.x - newW.a.x) / lenNew, y: (newW.b.y - newW.a.y) / lenNew };
+  const nNew = { x: -dir.y, y: dir.x };
+  return items.map((o) => {
+    if (o.kind !== 'opening' || lenNew < o.width) return o;
+    const h = hostOf(o, oldRoom);
+    if (!h || h.wall.id !== `p${oldW.id}`) return o;
+    const f = frontOf(o.rotation);
+    const side = f.x * h.wall.n.x + f.y * h.wall.n.y >= 0 ? 1 : -1; // mặt trước đang hướng về phía pháp tuyến nào
+    const half = o.width / 2;
+    const t = Math.min(lenNew - half, Math.max(half, (h.t / lenOld) * lenNew));
+    return {
+      ...o,
+      x: Math.round(newW.a.x + dir.x * t),
+      y: Math.round(newW.a.y + dir.y * t),
+      rotation: rotationForFront({ x: nNew.x * side, y: nNew.y * side }),
+    };
+  });
+}
+
 /** Thêm một vách ngang chia đôi phòng (từ tường này sang tường kia); sau đó kéo hai đầu để chỉnh. */
 export function addPartition(): string | null {
   const { scene } = useScene.getState();
@@ -500,6 +545,7 @@ export function updatePartition(id: string, patch: PartitionPatch): boolean {
   const result = applyRoom(
     withPartitions(scene.room, (scene.room.partitions ?? []).map((p) => (p.id === id ? next : p))),
     carryOpenings(scene.items, scene.room, cur, next), // cửa trên vách đi theo vách
+    carryOpenings(scene.items, scene.room, cur, next), // cửa trên vách đi theo vách
   );
   const note = relocationNote(result);
   if (note) toast(note);
@@ -518,6 +564,10 @@ export function setPartitionLength(id: string, length: number): boolean {
 export function removePartition(id: string): void {
   const { scene } = useScene.getState();
   const rest = (scene.room.partitions ?? []).filter((p) => p.id !== id);
+  // cửa gắn trên vách bị xóa thì xóa theo (không để cửa "nhảy" sang bức tường khác)
+  const keep = scene.items.filter((o) => !(o.kind === 'opening' && hostOf(o, scene.room)?.wall.id === `p${id}`));
+  applyRoom(withPartitions(scene.room, rest), keep);
+  if (keep.length < scene.items.length) useUi.getState().showToast(`Đã xóa ${scene.items.length - keep.length} cửa trên vách`);
   // cửa gắn trên vách bị xóa thì xóa theo (không để cửa "nhảy" sang bức tường khác)
   const keep = scene.items.filter((o) => !(o.kind === 'opening' && hostOf(o, scene.room)?.wall.id === `p${id}`));
   applyRoom(withPartitions(scene.room, rest), keep);
