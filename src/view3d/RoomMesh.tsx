@@ -8,7 +8,6 @@ import { useUi } from '../ui/store';
 
 
 export function RoomMesh({ room, items }: { room: Room; items: Placement[] }) {
-export function RoomMesh({ room, items }: { room: Room; items: Placement[] }) {
   const floor = useMemo(() => {
     // shape đặt ở mặt phẳng XY với (x, -y), xoay -90° quanh X => nằm ngang với y2D -> +z
     const shape = new THREE.Shape(room.points.map((p) => new THREE.Vector2(p.x * MM, -p.y * MM)));
@@ -36,7 +35,6 @@ export function RoomMesh({ room, items }: { room: Room; items: Placement[] }) {
         <meshStandardMaterial color={room.paint?.floor ?? DEFAULT_FLOOR} roughness={0.9} side={THREE.DoubleSide} />
       </mesh>
 
-
       {room.points.map((a, i) => {
         const b = room.points[(i + 1) % room.points.length];
         const w = wallTransform(a, b, sign);
@@ -60,7 +58,6 @@ export function RoomMesh({ room, items }: { room: Room; items: Placement[] }) {
           );
         });
       })}
-
 
       {(room.partitions ?? []).map((w) => {
         const t = partitionTransform(w, room.height);

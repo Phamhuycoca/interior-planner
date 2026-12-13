@@ -2,15 +2,12 @@ import { useMemo, useState } from 'react';
 import { Button, Card, ColorPicker, Flex, Segmented, Select, Space, Typography } from 'antd';
 import {
   AlignLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, RotateRightOutlined, SwapOutlined,
-  AlignLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, RotateRightOutlined, SwapOutlined,
 } from '@ant-design/icons';
 import { useCatalog } from '../catalog/useCatalog';
 import {
   addPartition, alignSelectedToWall, applyRoomLayout, applyRoomTemplate, clearItemPaint, convertToPoly, flipOpening,
   insertOutlineVertex, paintItemRegion, paintRoomRegion,
   removeOutlineVertex, removePartition, removeSelected, resizeItem, rotateSelected, rotateSelectedBy,
-  setItemColor, setItemRotation, setModuleColor, setOutlineEdgeLength, setOutlineVertex, setPartitionLength, toggleHinge,
-  updatePartition,
   setItemColor, setItemRotation, setModuleColor, setOutlineEdgeLength, setOutlineVertex, setPartitionLength, toggleHinge,
   updatePartition,
 } from '../scene/actions';
@@ -20,7 +17,6 @@ import { DEFAULT_FLOOR, DEFAULT_WALL, SWATCHES, shade } from '../scene/palette';
 import { regionsFor } from '../scene/paint';
 import { MAX_RADIUS, MAX_THICKNESS, MIN_THICKNESS, outlineEdges, partitionLength } from '../scene/roomShape';
 import { useScene } from '../scene/store';
-import type { CatalogModule, OutlineVertex, Placement, RoomLayout } from '../scene/types';
 import type { CatalogModule, OutlineVertex, Placement, RoomLayout } from '../scene/types';
 import { MiniNumField, NumField } from '../ui/NumField';
 import { useUi } from '../ui/store';
@@ -458,21 +454,11 @@ function ModuleSection() {
   const isWall = mod?.mount === 'wall';
   const isOpening = item.kind === 'opening';
   const isWindow = mod?.opening?.type === 'window';
-  const isOpening = item.kind === 'opening';
-  const isWindow = mod?.opening?.type === 'window';
 
   return (
     <section>
       <Title level={5}>{isOpening ? (isWindow ? 'Cửa sổ đã chọn' : 'Cửa đã chọn') : item.kind === 'person' ? 'Người đã chọn' : 'Module đã chọn'}</Title>
-      <Title level={5}>{isOpening ? (isWindow ? 'Cửa sổ đã chọn' : 'Cửa đã chọn') : item.kind === 'person' ? 'Người đã chọn' : 'Module đã chọn'}</Title>
       <Text strong style={{ display: 'block', marginBottom: 8 }}>{mod?.name ?? item.moduleId}</Text>
-      <NumField label={isOpening ? 'Rộng cửa' : 'Dài'} unit="mm" value={item.width} min={lim.width[0]} max={lim.width[1]}
-        hint={isOpening ? `Chiều ngang ô cửa · ${rangeText(lim.width)}` : `Chiều mặt trước · ${rangeText(lim.width)}`}
-        onCommit={(v) => resizeItem(item.id, { width: v })} />
-      {!isOpening && (
-        <NumField label="Rộng" unit="mm" value={item.depth} min={lim.depth[0]} max={lim.depth[1]}
-          hint={`Độ sâu · ${rangeText(lim.depth)}`} onCommit={(v) => resizeItem(item.id, { depth: v })} />
-      )}
       <NumField label={isOpening ? 'Rộng cửa' : 'Dài'} unit="mm" value={item.width} min={lim.width[0]} max={lim.width[1]}
         hint={isOpening ? `Chiều ngang ô cửa · ${rangeText(lim.width)}` : `Chiều mặt trước · ${rangeText(lim.width)}`}
         onCommit={(v) => resizeItem(item.id, { width: v })} />
@@ -484,37 +470,8 @@ function ModuleSection() {
         hint={rangeText(lim.height)} onCommit={(v) => resizeItem(item.id, { height: v })} />
       {isWall && (!isOpening || isWindow) && (
         <NumField label={isWindow ? 'Bệ cửa sổ' : 'Cách sàn'} unit="mm" value={item.elevation} min={lim.elevation[0]} max={lim.elevation[1]}
-      {isWall && (!isOpening || isWindow) && (
-        <NumField label={isWindow ? 'Bệ cửa sổ' : 'Cách sàn'} unit="mm" value={item.elevation} min={lim.elevation[0]} max={lim.elevation[1]}
           hint={rangeText(lim.elevation)} onCommit={(v) => resizeItem(item.id, { elevation: v })} />
       )}
-
-      {isOpening ? (
-        <Space wrap style={{ margin: '2px 0 6px' }}>
-          <Button size={sz} icon={<SwapOutlined />} onClick={() => flipOpening(item.id)}>
-            Lật mặt (đổi phía mở)
-          </Button>
-          {item.swing === 'single' && (
-            <Button size={sz} onClick={() => toggleHinge(item.id)}>Đổi bản lề</Button>
-          )}
-        </Space>
-      ) : (
-        <>
-          <NumField label={item.kind === 'person' ? 'Hướng nhìn' : 'Góc xoay'} unit="°" decimals={1} value={item.rotation} min={0} max={360}
-            hint="Kéo ● phía sau trên 2D để xoay tự do. Kích thước không đổi."
-            onCommit={(v) => setItemRotation(item.id, v)} />
-          <Space wrap style={{ margin: '2px 0 6px' }}>
-            <Button size={sz} onClick={() => rotateSelectedBy(-15)}>−15°</Button>
-            <Button size={sz} onClick={() => rotateSelectedBy(15)}>+15°</Button>
-            {!item.kind && (
-              <Button size={sz} icon={<AlignLeftOutlined />} onClick={alignSelectedToWall}>
-                Căn theo tường gần nhất
-              </Button>
-            )}
-          </Space>
-        </>
-      )}
-      <ColorSection item={item} mod={mod} />
 
       {isOpening ? (
         <Space wrap style={{ margin: '2px 0 6px' }}>
@@ -548,7 +505,6 @@ function ModuleSection() {
             Kích thước mặc định
           </Button>
         )}
-        {!isOpening && <Button size={sz} icon={<RotateRightOutlined />} onClick={rotateSelected}>Xoay 90°</Button>}
         {!isOpening && <Button size={sz} icon={<RotateRightOutlined />} onClick={rotateSelected}>Xoay 90°</Button>}
         <Button size={sz} danger icon={<DeleteOutlined />} onClick={removeSelected}>Xóa</Button>
       </Space>

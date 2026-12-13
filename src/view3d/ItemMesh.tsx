@@ -1,5 +1,4 @@
 import { Suspense, useEffect, useMemo } from 'react';
-import { Suspense, useEffect, useMemo } from 'react';
 import { Edges, useGLTF, useTexture } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
