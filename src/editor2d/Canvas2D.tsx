@@ -20,6 +20,7 @@ import { ItemShape } from './ItemShape';
 import { pinchView, type PinchState } from './pinch';
 import { RoomEditLayer } from './RoomEditLayer';
 import { RotateHandle } from './RotateHandle';
+import { paneClass } from '../ui/ViewPanes';
 import { useElementSize } from './useElementSize';
 
 // Cho phép sự kiện chạm thứ hai đến Stage trong lúc đang kéo một module (cần cho thao tác hai ngón)
@@ -45,7 +46,7 @@ interface DragState {
   guides: Guide[];
 }
 
-export function Canvas2D() {
+export function Canvas2D({ visible = true }: { visible?: boolean } = {}) {
   const room = useScene((s) => s.scene.room);
   const items = useScene((s) => s.scene.items);
   const selectedId = useScene((s) => s.selectedId);
@@ -101,6 +102,24 @@ export function Canvas2D() {
     fitRef.current();
     if (hasSize) fitted.current = true;
   }, [boundsKey, hasSize, fitNonce]);
+
+  // Đổi chế độ xem làm khung 2D rộng/hẹp lại: căn lại khung nhìn MỘT lần khi kích thước mới đã ổn định (không căn từng khung hình)
+  const viewMode = useUi((s) => s.viewMode);
+  const prevMode = useRef(viewMode);
+  const pendingFit = useRef(false);
+  useEffect(() => {
+    if (prevMode.current === viewMode) return;
+    prevMode.current = viewMode;
+    pendingFit.current = true;
+    const t = setTimeout(() => (pendingFit.current = false), 800); // kích thước không đổi thì bỏ yêu cầu, tránh căn lại bất ngờ về sau
+    return () => clearTimeout(t);
+  }, [viewMode]);
+  useEffect(() => {
+    if (pendingFit.current && visible && hasSize) {
+      pendingFit.current = false;
+      fitRef.current();
+    }
+  }, [size.width, size.height, visible, hasSize]);
 
   const validity = useMemo(() => {
     const m = new Map<string, boolean>();
@@ -296,7 +315,8 @@ export function Canvas2D() {
   return (
     <div
       ref={wrapRef}
-      className="canvas-wrap"
+      className={paneClass(visible)}
+      aria-hidden={!visible}
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
     >

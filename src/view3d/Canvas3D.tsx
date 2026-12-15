@@ -11,6 +11,7 @@ import type { Room } from '../scene/types';
 import { useUi } from '../ui/store';
 import { colorFor } from './colors';
 import { ItemMesh } from './ItemMesh';
+import { paneClass } from '../ui/ViewPanes';
 import { PaintPalette } from './PaintPalette';
 import { RoomMesh } from './RoomMesh';
 
@@ -67,7 +68,16 @@ function CameraRig({ controls }: { controls: RefObject<Controls> }) {
   return null;
 }
 
-export function Canvas3D() {
+/** Khung 3D vừa hiện lại sau khi ẩn: vẽ ngay một khung hình để cập nhật những thay đổi xảy ra lúc ẩn. */
+function WakeOnShow({ visible }: { visible: boolean }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    if (visible) invalidate();
+  }, [visible, invalidate]);
+  return null;
+}
+
+export function Canvas3D({ visible = true }: { visible?: boolean } = {}) {
   const room = useScene((s) => s.scene.room);
   const items = useScene((s) => s.scene.items);
   const selectedId = useScene((s) => s.selectedId);
@@ -86,10 +96,11 @@ export function Canvas3D() {
   }, [items, room]);
 
   return (
-    <div className={paintMode ? 'canvas-wrap painting' : 'canvas-wrap'}>
+    <div className={paneClass(visible, paintMode && 'painting')} aria-hidden={!visible}>
       <Canvas
         shadows
-        frameloop="demand" // chỉ vẽ lại khi scene/camera đổi, nhẹ cho máy yếu
+        frameloop={visible ? 'demand' : 'never'} // vẽ khi scene/camera đổi; khung đang ẩn thì dừng hẳn để khỏi tốn máy
+        resize={{ scroll: false, debounce: { scroll: 0, resize: 100 } }} // gom lần đổi kích thước: lúc khung trượt không vẽ lại từng khung hình
         dpr={[1, 2]}
         camera={{ fov: 45, near: 0.1, far: 200, position: [6, 6, 8] }}
         onPointerMissed={() => select(null)}
@@ -120,6 +131,7 @@ export function Canvas3D() {
           maxDistance={60}
         />
         <CameraRig controls={controls} />
+        <WakeOnShow visible={visible} />
       </Canvas>
       {paintMode && <PaintPalette />}
     </div>

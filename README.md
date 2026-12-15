@@ -18,6 +18,7 @@ npm run build      # typecheck + build
 - **Panel phải**: chọn **mẫu phòng** (chữ nhật, chữ L, chữ U...) và nhập dài/rộng/cao trần bằng số; chọn một module để nhập **Dài / Rộng / Cao** (mm), có kiểm tra dải cho phép theo catalog.
 - Đổi phòng thì module ngoài phòng được tự dời vào chỗ trống gần nhất (một mốc hoàn tác).
 - **Mẫu của tôi** (panel phải): đặt tên rồi bấm Lưu để lưu layout hiện tại (có thể kèm nội thất đã bày); nhấp vào mẫu để áp dụng (Ctrl+Z hoàn tác). Lưu trong trình duyệt; **Xuất/Nhập JSON** để chia sẻ giữa các máy.
+- **Đổi chế độ xem 2D / 2D + 3D / 3D** mượt: hai khung được **giữ nguyên** sau lần hiển thị đầu (không hủy rồi dựng lại ngữ cảnh WebGL), chỉ trượt và mờ dần bằng CSS (~0,28 s; tắt nếu hệ điều hành bật "giảm chuyển động"). Trong lúc trượt, canvas không bị đổi kích thước từng khung hình mà đổi một lần khi đã ổn định; khung 3D đang ẩn dừng vẽ hẳn; khung 2D tự căn lại khung nhìn một lần sau khi đổi chế độ. Khung chưa từng dùng (ví dụ 3D khi chỉ làm việc ở 2D) thì không được dựng, nên lần đầu mở 3D vẫn mất một nhịp để khởi tạo.
 - **Lưu và mở dự án**:
   - **Tự lưu nháp**: mọi thay đổi được lưu vào trình duyệt sau chưa đến 1 giây (và ngay khi đóng/ẩn tab). Mở lại trang thì **tự khôi phục** bản thiết kế gần nhất. Bản nháp hỏng thì bị bỏ qua, không làm lỗi ứng dụng.
   - Menu **Dự án** (đầu thanh công cụ): **Dự án mới**, **Mở dự án từ file…**, **Lưu dự án ra file** (hoặc `Ctrl+S`), **Đặt tên dự án…**. Tên dự án hiện trên nút, trên tiêu đề tab và thành tên file (bỏ dấu, ví dụ `can-ho-q7.json`).

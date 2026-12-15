@@ -7,6 +7,7 @@ import { PropertiesPanel } from './panels/PropertiesPanel';
 import { ResponsivePanel } from './panels/ResponsivePanel';
 import { useProject } from './scene/project';
 import { ToastBridge } from './ui/ToastBridge';
+import { ViewPanes } from './ui/ViewPanes';
 import { useLayout } from './ui/layoutStore';
 import { useUi } from './ui/store';
 import { useMedia, WIDE_QUERY } from './ui/useMedia';
@@ -44,10 +45,7 @@ export default function App() {
           onToggleLeft={wide ? toggleLeft : () => setCatalogOpen(true)}
           onToggleRight={wide ? toggleRight : () => setPropsOpen(true)}
         />
-        <div className="views">
-          {mode !== '3d' && <Canvas2D />}
-          {mode !== '2d' && <Canvas3D />}
-        </div>
+        <ViewPanes mode={mode} render2d={(visible) => <Canvas2D visible={visible} />} render3d={(visible) => <Canvas3D visible={visible} />} />
       </main>
       <ResponsivePanel
         wide={wide} placement="right" title="Thuộc tính"
