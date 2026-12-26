@@ -1,6 +1,6 @@
 # Interior Planner — Editor 2D + View 3D
 
-Yêu cầu **Node 18+** (khuyên dùng 20).
+Khuyên dùng **Node.js 24.15+** (nhánh 24) để chạy đầy đủ bộ kiểm thử.
 
 ```bash
 npm install
