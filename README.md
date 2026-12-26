@@ -75,7 +75,7 @@ npm run build      # typecheck + build
 | `shared/` | Trường nhập số, hook đo kích thước, tiện ích tệp và lưu trữ dùng chung |
 | `test/` | Thiết lập chung cho Vitest |
 
-SCSS được nạp từ `app/styles/index.scss`. Chỉnh bố cục và responsive trong `_layout.scss`, các bảng điều khiển trong `_panels.scss` và bảng màu trong `_paint.scss`. Khi tùy chỉnh Ant Design, dùng `plannerTheme` và các prop `style`, `styles` trong `ui/antd.ts`.
+SCSS được nạp từ `app/styles/index.scss`. Chỉnh bố cục và responsive trong `_layout.scss`, các bảng điều khiển trong `_panels.scss` và bảng màu trong `_paint.scss`. Khi tùy chỉnh Ant Design, dùng `plannerTheme` và các hook `createStyles` của `antd-style` trong `ui/antd.ts`. Gán lớp CSS qua `className` hoặc `classNames` cho từng phần của component.
 
 Đặt tệp `*.test.ts` hoặc `*.test.tsx` cạnh phần mã được kiểm thử. Chạy `npm test` để kiểm thử và `npm run build` để kiểm tra kiểu dữ liệu và tạo bản phát hành.
 

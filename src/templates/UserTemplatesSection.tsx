@@ -1,4 +1,4 @@
-import { cardStyles, uiStyles } from '../ui/antd';
+import { useUiStyles, useTemplateStyles } from '../ui/antd';
 import { useState } from 'react';
 import { Button, Card, Checkbox, Flex, Input, Popconfirm, Space, Typography, Upload } from 'antd';
 import { CloseOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons';
@@ -16,6 +16,8 @@ const { Text, Title } = Typography;
 const toast = (m: string) => useUi.getState().showToast(m);
 
 export function UserTemplatesSection() {
+  const { styles: uiStyles } = useUiStyles();
+  const { styles: templateStyles } = useTemplateStyles();
   const sz = useControlSize();
   const templates = useTemplates((s) => s.templates);
   const add = useTemplates((s) => s.add);
@@ -46,7 +48,7 @@ export function UserTemplatesSection() {
 
   return (
     <section>
-      <Title level={5} style={uiStyles.subsectionTitle}>Mẫu của tôi</Title>
+      <Title level={5} className={uiStyles.subsectionTitle}>Mẫu của tôi</Title>
       <Space.Compact block>
         <Input
           value={name}
@@ -58,7 +60,7 @@ export function UserTemplatesSection() {
         <Button type="primary" onClick={save}>Lưu</Button>
       </Space.Compact>
       <Checkbox
-        style={{ margin: '8px 0', fontSize: 12 }}
+        className={templateStyles.includeItems}
         checked={withItems && itemCount > 0}
         disabled={itemCount === 0}
         onChange={(e) => setWithItems(e.target.checked)}
@@ -67,7 +69,7 @@ export function UserTemplatesSection() {
       </Checkbox>
 
       {templates.length === 0 ? (
-        <Text type="secondary" style={{ display: 'block' }}>
+        <Text type="secondary" className={uiStyles.block}>
           Chưa có mẫu. Dựng một layout rồi lưu lại để dùng lại sau.
         </Text>
       ) : (
@@ -76,12 +78,12 @@ export function UserTemplatesSection() {
             const b = roomBounds(t.room);
             const dims = `${((b.maxX - b.minX) / 1000).toFixed(1)} × ${((b.maxY - b.minY) / 1000).toFixed(1)} m`;
             return (
-              <Card key={t.id} size="small" hoverable styles={cardStyles.compact} onClick={() => applyUserTemplate(t)}>
+              <Card key={t.id} size="small" hoverable classNames={{ body: uiStyles.compactBody }} onClick={() => applyUserTemplate(t)}>
                 <Flex gap={8} align="center">
                   <PolyThumb points={t.room.points} width={48} height={36} />
                   <div className="card-body">
                     <Text strong ellipsis>{t.name}</Text>
-                    <Text type="secondary" style={uiStyles.caption}>
+                    <Text type="secondary" className={uiStyles.caption}>
                       {dims}{t.items.length > 0 ? ` · ${t.items.length} module` : ' · chỉ phòng'}
                     </Text>
                   </div>
@@ -103,7 +105,7 @@ export function UserTemplatesSection() {
         </Flex>
       )}
 
-      <Space wrap style={{ marginTop: 10 }}>
+      <Space wrap className={templateStyles.actions}>
         <Button
           size={sz}
           icon={<DownloadOutlined />}

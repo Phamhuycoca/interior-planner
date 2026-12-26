@@ -1,4 +1,4 @@
-import { uiStyles } from '../ui/antd';
+import { useUiStyles } from '../ui/antd';
 import { useEffect, useState } from 'react';
 import { InputNumber, Typography } from 'antd';
 import { useUi } from '../ui/store';
@@ -40,6 +40,7 @@ interface Props extends Common {
 }
 
 export function NumField(props: Props) {
+  const { styles: uiStyles } = useUiStyles();
   const { label, hint, unit } = props;
   const sz = useControlSize();
   const { draft, setDraft, commit, decimals } = useNumberDraft(props);
@@ -50,7 +51,7 @@ export function NumField(props: Props) {
         <InputNumber
           size={sz}
           aria-label={label}
-          style={{ flex: 1 }}
+          className={uiStyles.grow}
           controls={false}
           value={draft}
           precision={decimals}
@@ -71,13 +72,14 @@ export function NumField(props: Props) {
 
 /** Ô nhập gọn (nhãn ngắn nằm trong ô) để xếp nhiều ô trên một hàng. */
 export function MiniNumField(props: Common & { prefix: string; ariaLabel: string }) {
+  const { styles: uiStyles } = useUiStyles();
   const sz = useControlSize();
   const { draft, setDraft, commit, decimals } = useNumberDraft(props);
   return (
     <InputNumber
       size={sz}
       aria-label={props.ariaLabel}
-      style={uiStyles.numberInput}
+      className={uiStyles.numberInput}
       controls={false}
       value={draft}
       precision={decimals}

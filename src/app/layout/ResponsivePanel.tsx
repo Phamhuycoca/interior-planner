@@ -1,4 +1,4 @@
-import { drawerStyles } from '../../ui/antd';
+import { useShellStyles } from '../../ui/antd';
 import type { ReactNode } from 'react';
 import { Drawer } from 'antd';
 
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function ResponsivePanel({ wide, placement, open, visible = true, onClose, title, children }: Props) {
+  const { styles: shellStyles } = useShellStyles();
   if (wide) {
     // Panel luôn được dựng; ẩn bằng cách thu cột về 0 và trượt ra (xem .side trong _layout.scss)
     return (
@@ -28,7 +29,7 @@ export function ResponsivePanel({ wide, placement, open, visible = true, onClose
       onClose={onClose}
       title={title}
       size={Math.min(340, typeof window === 'undefined' ? 340 : window.innerWidth - 48)}
-      styles={drawerStyles}
+      classNames={{ body: shellStyles.drawerBody }}
     >
       {children}
     </Drawer>

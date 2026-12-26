@@ -1,4 +1,4 @@
-import { cardStyles, uiStyles } from '../../ui/antd';
+import { useUiStyles, useCatalogStyles } from '../../ui/antd';
 import { useMemo, useState } from 'react';
 import { Button, Card, Flex, Popconfirm, Space, Tag, Typography, Upload } from 'antd';
 import { DeleteOutlined, DownloadOutlined, EditOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
@@ -26,6 +26,8 @@ interface Props {
 }
 
 export function CatalogPanel({ embedded = false, onAdded }: Props) {
+  const { styles: uiStyles } = useUiStyles();
+  const { styles: catalogStyles } = useCatalogStyles();
   const sz = useControlSize();
   const { modules } = useCatalog();
   const customList = useCustomModules((s) => s.modules);
@@ -62,17 +64,17 @@ export function CatalogPanel({ embedded = false, onAdded }: Props) {
 
   return (
     <aside className={embedded ? 'panel embedded' : 'panel'}>
-      {!embedded && <Title level={5} style={uiStyles.flush}>Thư viện module</Title>}
-      <Text type="secondary" style={uiStyles.caption}>
+      {!embedded && <Title level={5} className={uiStyles.flush}>Thư viện module</Title>}
+      <Text type="secondary" className={uiStyles.caption}>
         {embedded ? 'Nhấp vào module để thêm vào phòng.' : 'Kéo thả vào mặt bằng, hoặc nhấp để thêm.'}
       </Text>
-      <Button type="dashed" block icon={<PlusOutlined />} style={{ margin: '10px 0 4px' }} onClick={() => setDialog({ editing: null })}>
+      <Button type="dashed" block icon={<PlusOutlined />} className={catalogStyles.addButton} onClick={() => setDialog({ editing: null })}>
         Thêm module
       </Button>
 
       {groups.map(([cat, list]) => (
         <section key={cat}>
-          <Text type="secondary" strong className="group-title">{cat}</Text>
+          <Text type="secondary" strong className={catalogStyles.groupTitle}>{cat}</Text>
           {list.map((m) => (
             <div
               key={m.id}
@@ -84,21 +86,21 @@ export function CatalogPanel({ embedded = false, onAdded }: Props) {
               }}
               onClick={() => addAtCenter(m)}
             >
-              <Card size="small" hoverable styles={cardStyles.catalog}>
+              <Card size="small" hoverable classNames={{ root: catalogStyles.card, body: catalogStyles.cardBody }}>
                 <Flex gap={8} align="center">
                   {m.texture && <img className="card-thumb" src={m.texture} alt="" draggable={false} />}
                   <div className="card-body">
                     <Space size={4} wrap>
                       <Text strong>{m.name}</Text>
-                      {m.custom && <Tag color="cyan" variant="filled" style={uiStyles.flush}>Của tôi</Tag>}
-                      {m.model && <Tag color="geekblue" variant="filled" style={uiStyles.flush}>3D</Tag>}
+                      {m.custom && <Tag color="cyan" variant="filled" className={uiStyles.flush}>Của tôi</Tag>}
+                      {m.model && <Tag color="geekblue" variant="filled" className={uiStyles.flush}>3D</Tag>}
                     </Space>
-                    <Text type="secondary" style={uiStyles.caption}>
+                    <Text type="secondary" className={uiStyles.caption}>
                       {m.kind === 'opening'
                         ? `Rộng ${m.size.width} × cao ${m.size.height} mm`
                         : `${m.size.width} × ${m.size.depth} × ${m.size.height} mm`}
                     </Text>
-                    <Text style={uiStyles.price}>
+                    <Text className={uiStyles.price}>
                       {m.kind === 'person' ? 'Tham chiếu tỉ lệ' : fmtPrice(m.price)}
                     </Text>
                   </div>
@@ -124,7 +126,7 @@ export function CatalogPanel({ embedded = false, onAdded }: Props) {
         </section>
       ))}
 
-      <Space wrap style={{ marginTop: 12 }}>
+      <Space wrap className={uiStyles.actions}>
         <Button
           size={sz}
           icon={<DownloadOutlined />}

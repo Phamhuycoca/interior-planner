@@ -1,4 +1,4 @@
-import { uiStyles } from '../../ui/antd';
+import { useUiStyles } from '../../ui/antd';
 import { useStore } from 'zustand';
 import { Badge, Button, Divider, Segmented, Tooltip } from 'antd';
 import {
@@ -19,6 +19,7 @@ interface Props {
 
 // Chữ trên nút (.btn-label) tự ẩn khi khung giữa hẹp (container query trong _layout.scss), chỉ còn biểu tượng.
 export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleRight }: Props) {
+  const { styles: uiStyles } = useUiStyles();
   const hasSelection = useScene((s) => s.selectedId !== null);
   const canUndo = useStore(useScene.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useScene.temporal, (s) => s.futureStates.length > 0);
@@ -56,7 +57,7 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
           { label: '3D', value: '3d' },
         ]}
       />
-      <Divider orientation="vertical" style={uiStyles.divider} />
+      <Divider orientation="vertical" className={uiStyles.divider} />
       <Tooltip title="Hoàn tác (Ctrl+Z)">
         <Button icon={<UndoOutlined />} onClick={undo} disabled={!canUndo} aria-label="Hoàn tác">
           <span className="btn-label">Hoàn tác</span>
@@ -67,7 +68,7 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
           <span className="btn-label">Làm lại</span>
         </Button>
       </Tooltip>
-      <Divider orientation="vertical" style={uiStyles.divider} />
+      <Divider orientation="vertical" className={uiStyles.divider} />
       <Tooltip title="Xoay 90° (R)">
         <Button icon={<RotateRightOutlined />} onClick={rotateSelected} disabled={!hasSelection} aria-label="Xoay 90 độ">
           <span className="btn-label">Xoay</span>
@@ -90,7 +91,7 @@ export function Toolbar({ wide, leftActive, rightActive, onToggleLeft, onToggleR
           <span className="btn-label">Căn tường</span>
         </Button>
       </Tooltip>
-      <Divider orientation="vertical" style={uiStyles.divider} />
+      <Divider orientation="vertical" className={uiStyles.divider} />
       <Tooltip title="Vừa khung">
         <Button icon={<AimOutlined />} onClick={requestFit} aria-label="Vừa khung">
           <span className="btn-label">Vừa khung</span>

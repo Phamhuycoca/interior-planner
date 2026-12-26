@@ -1,3 +1,4 @@
+import { useUiStyles } from '../ui/antd';
 import { Button, ColorPicker, Segmented, Typography } from 'antd';
 import { SWATCHES } from '../scene/paint/palette';
 import { useUi } from '../ui/store';
@@ -6,6 +7,7 @@ const { Text } = Typography;
 
 /** Bảng tô màu nổi trên khung 3D: chọn màu hoặc cục tẩy rồi bấm vào từng phần của nội thất, sàn, tường, vách. */
 export function PaintPalette() {
+  const { styles: uiStyles } = useUiStyles();
   const paintColor = useUi((s) => s.paintColor);
   const tool = useUi((s) => s.paintTool);
   const setPaintColor = useUi((s) => s.setPaintColor);
@@ -42,7 +44,7 @@ export function PaintPalette() {
       <div className="paint-custom">
         <ColorPicker size="small" disabledAlpha showText value={paintColor} onChangeComplete={(c) => setPaintColor(c.toHexString())} />
       </div>
-      <Text type="secondary" style={{ fontSize: 12 }}>
+      <Text type="secondary" className={uiStyles.caption}>
         {tool === 'brush'
           ? 'Bấm vào một phần của nội thất, sàn, tường hoặc vách trong 3D để tô.'
           : 'Bấm vào phần đã tô để xóa màu, trở về màu chung.'}

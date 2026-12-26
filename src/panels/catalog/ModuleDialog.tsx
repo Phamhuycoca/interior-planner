@@ -1,4 +1,4 @@
-import { uiStyles } from '../../ui/antd';
+import { useUiStyles, useCatalogStyles } from '../../ui/antd';
 import { useState } from 'react';
 import { nanoid } from 'nanoid';
 import {
@@ -43,6 +43,8 @@ interface ModelInfo {
 }
 
 export function ModuleDialog({ editing, onClose }: Props) {
+  const { styles: uiStyles } = useUiStyles();
+  const { styles: catalogStyles } = useCatalogStyles();
   const { modules } = useCatalog();
   const add = useCustomModules((s) => s.add);
   const update = useCustomModules((s) => s.update);
@@ -211,7 +213,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
           id={id}
           stringMode
           controls={false}
-          style={uiStyles.fullWidth}
+          className={uiStyles.fullWidth}
           value={value}
           suffix={hint.includes('mm') ? 'mm' : undefined}
           onChange={(v) => set(v ?? '')}
@@ -232,7 +234,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
       onOk={save}
       onCancel={onClose}
     >
-      <Form layout="vertical" size="middle" style={{ marginTop: 12 }}>
+      <Form layout="vertical" size="middle" className={uiStyles.actions}>
         <Form.Item label="Tên" htmlFor="mod-name">
           <Input id="mod-name" value={name} maxLength={MAX_NAME} placeholder="Ví dụ: Ghế xoay văn phòng" autoFocus onChange={(e) => setName(e.target.value)} />
         </Form.Item>
@@ -303,7 +305,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
             numberField('mod-elevation', kindSel === 'window' ? 'Cao bệ cửa sổ' : 'Cách sàn', elevation, setElevation, range(ELEVATION_RANGE))}
           <Col xs={24} sm={12}>
             <Form.Item label="Giá" extra="để trống = 0" htmlFor="mod-price">
-              <InputNumber id="mod-price" stringMode controls={false} style={uiStyles.fullWidth} value={price} suffix="₫" onChange={(v) => setPrice(v ?? '')} />
+              <InputNumber id="mod-price" stringMode controls={false} className={uiStyles.fullWidth} value={price} suffix="₫" onChange={(v) => setPrice(v ?? '')} />
             </Form.Item>
           </Col>
         </Row>
@@ -327,7 +329,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
 
         <div className="dlg-block" style={kindSel === 'furniture' ? undefined : { display: 'none' }}>
           <Text strong>Mô hình 3D (.glb)</Text>
-          <Text type="secondary" style={{ display: 'block', margin: '4px 0 8px', fontSize: 12 }}>
+          <Text type="secondary" className={catalogStyles.modelHelp}>
             Có mô hình thì 3D hiển thị đúng hình dáng thật (ghế, sofa...) thay vì khối hộp. Mô hình tự co giãn cho vừa Dài × Rộng × Cao.
           </Text>
           <Upload
@@ -353,21 +355,21 @@ export function ModuleDialog({ editing, onClose }: Props) {
               Bỏ mô hình
             </Button>
           )}
-          <div style={{ marginTop: 8 }}>
+          <div className={uiStyles.alert}>
             <Checkbox checked={autoOptimize} disabled={busy} onChange={(e) => setAutoOptimize(e.target.checked)}>
               Tự động tối ưu khi tải lên (khuyên dùng)
             </Checkbox>
           </div>
           {hasModel && (
-            <Text type="secondary" style={uiStyles.fieldNote}>
+            <Text type="secondary" className={uiStyles.fieldNote}>
               {modelBlob ? `Đã chọn: ${modelName}` : 'Đang dùng mô hình đã tải lên'}
             </Text>
           )}
-          {modelNote && <Text type="success" style={uiStyles.note}>{modelNote}</Text>}
+          {modelNote && <Text type="success" className={uiStyles.note}>{modelNote}</Text>}
           {modelInfo && (
-            <Text type="secondary" style={uiStyles.note}>
+            <Text type="secondary" className={uiStyles.note}>
               Kích thước gốc ≈ {modelInfo.width} × {modelInfo.depth} × {modelInfo.height} mm (đoán theo đơn vị {modelInfo.unit}).{' '}
-              <Button type="link" size="small" style={{ padding: 0, height: 'auto' }} onClick={() => fillDims(modelInfo)}>
+              <Button type="link" size="small" className={catalogStyles.inlineLink} onClick={() => fillDims(modelInfo)}>
                 Dùng làm Dài × Rộng × Cao
               </Button>
             </Text>
@@ -376,7 +378,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
             <Form.Item
               label="Hướng mặt trước của mô hình"
               extra="Nếu mô hình quay sai hướng so với mặt trước ở 2D, đổi giá trị này."
-              style={{ margin: '10px 0 0' }}
+              className={catalogStyles.orientationField}
             >
               <Select<number>
                 value={modelRotation}
@@ -389,7 +391,7 @@ export function ModuleDialog({ editing, onClose }: Props) {
 
         <div className="dlg-photo">
           <div className="dlg-preview">
-            {texture ? <img src={texture} alt="Ảnh mặt trước" /> : <Text type="secondary" style={uiStyles.caption}>Chưa có ảnh</Text>}
+            {texture ? <img src={texture} alt="Ảnh mặt trước" /> : <Text type="secondary" className={uiStyles.caption}>Chưa có ảnh</Text>}
           </div>
           <div>
             <Upload
@@ -406,13 +408,13 @@ export function ModuleDialog({ editing, onClose }: Props) {
             {texture && (
               <Button type="link" danger size="small" onClick={() => setTexture(undefined)}>Bỏ ảnh</Button>
             )}
-            <Text type="secondary" style={uiStyles.fieldNote}>
+            <Text type="secondary" className={uiStyles.fieldNote}>
               Ảnh dùng làm hình đại diện trong thư viện, và dán lên mặt trước khối hộp khi chưa có mô hình 3D.
             </Text>
           </div>
         </div>
 
-        {error && <Alert type="error" showIcon title={error} style={{ marginTop: 8 }} />}
+        {error && <Alert type="error" showIcon title={error} className={uiStyles.alert} />}
       </Form>
     </Modal>
   );

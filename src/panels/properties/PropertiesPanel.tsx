@@ -1,4 +1,4 @@
-import { cardStyles, uiStyles } from '../../ui/antd';
+import { useUiStyles, usePropertyStyles } from '../../ui/antd';
 import { useMemo, useState } from 'react';
 import { Button, Card, ColorPicker, Flex, Segmented, Select, Space, Typography } from 'antd';
 import {
@@ -35,6 +35,7 @@ const rangeText = (r: [number, number], unit = 'mm') => `${r[0]}–${r[1]} ${uni
 function SelectField<T extends string>({
   label, value, options, onChange,
 }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  const { styles: uiStyles } = useUiStyles();
   const sz = useControlSize();
   return (
     <div className="field">
@@ -42,7 +43,7 @@ function SelectField<T extends string>({
         <span className="lbl">{label}</span>
         <Select<T>
           size={sz}
-          style={{ flex: 1 }}
+          className={uiStyles.grow}
           value={value}
           onChange={onChange}
           options={options.map(([v, text]) => ({ value: v, label: text }))}
@@ -54,6 +55,8 @@ function SelectField<T extends string>({
 
 /** Phòng vẽ tự do: sửa từng đỉnh (tọa độ, bo góc) và chiều dài từng cạnh bằng số. */
 function PolygonEditor({ vertices }: { vertices: OutlineVertex[] }) {
+  const { styles: uiStyles } = useUiStyles();
+  const { styles: propertyStyles } = usePropertyStyles();
   const sz = useControlSize();
   const sel = useUi((s) => s.selVertex);
   const selectVertex = useUi((s) => s.selectVertex);
@@ -62,7 +65,7 @@ function PolygonEditor({ vertices }: { vertices: OutlineVertex[] }) {
 
   return (
     <>
-      <Flex justify="space-between" align="center" style={{ marginTop: 12 }}>
+      <Flex justify="space-between" align="center" className={uiStyles.actions}>
         <Text strong>Đỉnh ({n})</Text>
         <Button
           size={sz}
@@ -75,7 +78,7 @@ function PolygonEditor({ vertices }: { vertices: OutlineVertex[] }) {
           Thêm đỉnh
         </Button>
       </Flex>
-      <Text type="secondary" style={{ display: 'block', fontSize: 12, margin: '2px 0 6px' }}>
+      <Text type="secondary" className={propertyStyles.vertexHelp}>
         X, Y tính bằng m. R là bán kính bo góc (mm), 0 = góc nhọn.
       </Text>
       <Flex vertical gap={6}>
@@ -83,12 +86,12 @@ function PolygonEditor({ vertices }: { vertices: OutlineVertex[] }) {
           <Card
             key={i}
             size="small"
-            styles={cardStyles.compact}
-            style={sel === i ? { borderColor: '#0f766e', boxShadow: '0 0 0 1px #0f766e' } : undefined}
+            classNames={{ body: uiStyles.compactBody }}
+            className={sel === i ? propertyStyles.selectedVertex : undefined}
             onClick={() => selectVertex(i)}
           >
-            <Flex justify="space-between" align="center" style={{ marginBottom: 4 }}>
-              <Text strong style={uiStyles.caption}>Đỉnh {i + 1}</Text>
+            <Flex justify="space-between" align="center" className={propertyStyles.rowHeader}>
+              <Text strong className={uiStyles.caption}>Đỉnh {i + 1}</Text>
               <Button
                 size={sz}
                 type="text"
@@ -114,7 +117,7 @@ function PolygonEditor({ vertices }: { vertices: OutlineVertex[] }) {
         ))}
       </Flex>
 
-      <Text strong style={{ display: 'block', margin: '12px 0 6px' }}>Chiều dài các cạnh</Text>
+      <Text strong className={propertyStyles.edgeTitle}>Chiều dài các cạnh</Text>
       {edges.map((e, i) => (
         <NumField key={i} label={`Cạnh ${i + 1}→${((i + 1) % n) + 1}`} unit="m" decimals={2} value={m(e.length)} min={0.3} max={60}
           onCommit={(len) => setOutlineEdgeLength(i, mm(len))} />
@@ -124,6 +127,8 @@ function PolygonEditor({ vertices }: { vertices: OutlineVertex[] }) {
 }
 
 function RoomSection() {
+  const { styles: uiStyles } = useUiStyles();
+  const { styles: propertyStyles } = usePropertyStyles();
   const sz = useControlSize();
   const room = useScene((s) => s.scene.room);
   const roomEdit = useUi((s) => s.roomEdit);
@@ -135,7 +140,7 @@ function RoomSection() {
 
   return (
     <section>
-      <Title level={5} style={uiStyles.panelTitle}>Mẫu có sẵn</Title>
+      <Title level={5} className={uiStyles.panelTitle}>Mẫu có sẵn</Title>
       <div className="tpl-grid">
         {ROOM_TEMPLATES.map((t) => (
           <Card
@@ -144,17 +149,17 @@ function RoomSection() {
             hoverable
             role="button"
             tabIndex={0}
-            styles={cardStyles.template}
+            classNames={{ body: propertyStyles.templateBody }}
             onClick={() => applyRoomTemplate(t)}
             onKeyDown={(e) => e.key === 'Enter' && applyRoomTemplate(t)}
           >
             <PolyThumb points={buildRoomPoints(t.layout)} />
-            <div><Text style={uiStyles.caption}>{t.name}</Text></div>
+            <div><Text className={uiStyles.caption}>{t.name}</Text></div>
           </Card>
         ))}
       </div>
 
-      <Title level={5} style={uiStyles.subsectionTitle}>Hình dạng phòng</Title>
+      <Title level={5} className={uiStyles.subsectionTitle}>Hình dạng phòng</Title>
       <Button
         block
         size={sz}
@@ -169,7 +174,7 @@ function RoomSection() {
         <PolygonEditor vertices={layout.vertices} />
       ) : layout && lim ? (
         <>
-          <div style={{ height: 8 }} />
+          <div className={propertyStyles.spacer} />
           <NumField label="Dài" unit="m" decimals={2} value={m(layout.width)} min={m(lim.width[0])} max={m(lim.width[1])}
             onCommit={(v) => apply({ width: mm(v) })} />
           <NumField label="Rộng" unit="m" decimals={2} value={m(layout.depth)} min={m(lim.depth[0])} max={m(lim.depth[1])}
@@ -194,16 +199,16 @@ function RoomSection() {
               options={[['top', 'Phía trên'], ['bottom', 'Phía dưới']]}
               onChange={(opening) => apply({ opening })} />
           )}
-          <Text type="secondary" style={{ display: 'block', fontSize: 12, margin: '6px 0' }}>
+          <Text type="secondary" className={propertyStyles.shapeHelp}>
             Muốn thêm đỉnh, cạnh xiên hoặc bo góc: chuyển sang vẽ tự do (giữ nguyên hình hiện tại).
           </Text>
           <Button size={sz} onClick={convertToPoly}>Chuyển sang vẽ tự do</Button>
         </>
       ) : (
-        <Text type="secondary" style={{ display: 'block', marginTop: 6 }}>Phòng tùy chỉnh. Chọn một mẫu ở trên để bắt đầu.</Text>
+        <Text type="secondary" className={propertyStyles.customRoom}>Phòng tùy chỉnh. Chọn một mẫu ở trên để bắt đầu.</Text>
       )}
       <RoomPaintSection />
-      <div style={{ height: 8 }} />
+      <div className={propertyStyles.spacer} />
       <NumField label="Cao trần" unit="m" decimals={2} value={m(room.height)} min={2} max={5}
         onCommit={(v) => (layout ? applyRoomLayout(layout, mm(v)) : undefined)} />
     </section>
@@ -212,6 +217,8 @@ function RoomSection() {
 
 /** Vách ngăn chia phòng: chặn nội thất, hiện ở 2D và 3D. */
 function PartitionsSection() {
+  const { styles: uiStyles } = useUiStyles();
+  const { styles: propertyStyles } = usePropertyStyles();
   const sz = useControlSize();
   const room = useScene((s) => s.scene.room);
   const sel = useUi((s) => s.selPartition);
@@ -220,8 +227,8 @@ function PartitionsSection() {
 
   return (
     <section>
-      <Flex justify="space-between" align="center" style={{ marginTop: 16 }}>
-        <Title level={5} style={uiStyles.flush}>Vách ngăn ({parts.length})</Title>
+      <Flex justify="space-between" align="center" className={propertyStyles.partitionHeader}>
+        <Title level={5} className={uiStyles.flush}>Vách ngăn ({parts.length})</Title>
         <Button
           size={sz}
           icon={<PlusOutlined />}
@@ -233,7 +240,7 @@ function PartitionsSection() {
           Thêm vách
         </Button>
       </Flex>
-      <Text type="secondary" style={{ display: 'block', fontSize: 12, margin: '4px 0 6px' }}>
+      <Text type="secondary" className={propertyStyles.partitionHelp}>
         Vách chặn nội thất. Kéo hai đầu vách trên 2D (bật "Sửa hình phòng") hoặc nhập số.
       </Text>
       <Flex vertical gap={6}>
@@ -241,12 +248,12 @@ function PartitionsSection() {
           <Card
             key={w.id}
             size="small"
-            styles={cardStyles.compact}
-            style={sel === w.id ? { borderColor: '#d97706', boxShadow: '0 0 0 1px #d97706' } : undefined}
+            classNames={{ body: uiStyles.compactBody }}
+            className={sel === w.id ? propertyStyles.selectedPartition : undefined}
             onClick={() => selectPartition(w.id)}
           >
             <Flex justify="space-between" align="center">
-              <Text strong style={uiStyles.caption}>Vách {i + 1}</Text>
+              <Text strong className={uiStyles.caption}>Vách {i + 1}</Text>
               <Button
                 size={sz}
                 type="text"
@@ -266,14 +273,14 @@ function PartitionsSection() {
             <NumField label="Cao" unit="mm" value={w.height ?? room.height} min={100} max={room.height}
               hint="Mặc định cao tới trần. Thấp hơn = vách lửng."
               onCommit={(v) => updatePartition(w.id, { height: v === room.height ? undefined : v })} />
-            <Text type="secondary" style={uiStyles.caption}>Hai đầu (m)</Text>
-            <Flex gap={4} style={{ marginTop: 2 }}>
+            <Text type="secondary" className={uiStyles.caption}>Hai đầu (m)</Text>
+            <Flex gap={4} className={propertyStyles.firstEndpoint}>
               <MiniNumField ariaLabel={`Vách ${i + 1} đầu A X`} prefix="Ax" unit="m" decimals={2} value={m(w.a.x)} min={-100} max={100}
                 onCommit={(v) => updatePartition(w.id, { a: { x: mm(v), y: w.a.y } })} />
               <MiniNumField ariaLabel={`Vách ${i + 1} đầu A Y`} prefix="Ay" unit="m" decimals={2} value={m(w.a.y)} min={-100} max={100}
                 onCommit={(v) => updatePartition(w.id, { a: { x: w.a.x, y: mm(v) } })} />
             </Flex>
-            <Flex gap={4} style={{ marginTop: 4 }}>
+            <Flex gap={4} className={propertyStyles.secondEndpoint}>
               <MiniNumField ariaLabel={`Vách ${i + 1} đầu B X`} prefix="Bx" unit="m" decimals={2} value={m(w.b.x)} min={-100} max={100}
                 onCommit={(v) => updatePartition(w.id, { b: { x: mm(v), y: w.b.y } })} />
               <MiniNumField ariaLabel={`Vách ${i + 1} đầu B Y`} prefix="By" unit="m" decimals={2} value={m(w.b.y)} min={-100} max={100}
@@ -304,6 +311,8 @@ function defaultRegionColor(item: Placement, mod: CatalogModule | undefined, id:
  * chân đế... hoặc từng vật liệu của mô hình GLB) rồi chọn màu cho vùng đó. Cũng có thể tô trực tiếp trong 3D (nút Tô màu).
  */
 function ColorSection({ item, mod }: { item: Placement; mod?: CatalogModule }) {
+  const { styles: uiStyles } = useUiStyles();
+  const { styles: propertyStyles } = usePropertyStyles();
   const sz = useControlSize();
   const same = useScene((s) => s.scene.items.filter((i) => i.moduleId === item.moduleId).length);
   const glb = useModelRegions((s) => (mod?.model ? s.byModel[mod.model] : undefined));
@@ -327,8 +336,8 @@ function ColorSection({ item, mod }: { item: Placement; mod?: CatalogModule }) {
   };
 
   return (
-    <div style={{ margin: '8px 0 4px' }}>
-      <Flex justify="space-between" align="center" style={{ marginBottom: 4 }}>
+    <div className={propertyStyles.colorSection}>
+      <Flex justify="space-between" align="center" className={propertyStyles.rowHeader}>
         <Text strong>{label}</Text>
         <Segmented
           size="small"
@@ -340,7 +349,7 @@ function ColorSection({ item, mod }: { item: Placement; mod?: CatalogModule }) {
 
       {mode === 'region' && (
         regions.length === 0 ? (
-          <Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 6 }}>
+          <Text type="secondary" className={propertyStyles.regionHelp}>
             Mô hình 3D chưa tải xong. Mở chế độ 2D + 3D để xem danh sách vùng (vật liệu) của mô hình.
           </Text>
         ) : (
@@ -375,7 +384,7 @@ function ColorSection({ item, mod }: { item: Placement; mod?: CatalogModule }) {
           />
         ))}
       </div>
-      <Flex gap={8} align="center" wrap style={{ marginTop: 6 }}>
+      <Flex gap={8} align="center" wrap className={uiStyles.inlineActions}>
         <ColorPicker size="small" disabledAlpha showText value={current} onChangeComplete={(c) => pick(c.toHexString())} />
         {byRegion && (
           <>
@@ -408,29 +417,31 @@ function ColorSection({ item, mod }: { item: Placement; mod?: CatalogModule }) {
 
 /** Màu sàn và tường (tất cả). Muốn tô riêng từng tường/vách thì dùng chế độ Tô màu trong 3D. */
 function RoomPaintSection() {
+  const { styles: uiStyles } = useUiStyles();
+  const { styles: propertyStyles } = usePropertyStyles();
   const sz = useControlSize();
   const room = useScene((s) => s.scene.room);
   const hasWallPaint = Boolean(room.paint?.wall || room.paint?.walls);
   return (
-    <div style={{ margin: '12px 0 4px' }}>
-      <Text strong style={{ display: 'block', marginBottom: 6 }}>Màu sàn và tường</Text>
-      <Flex align="center" gap={8} style={{ marginBottom: 6 }}>
-        <span className="lbl" style={{ width: 90, color: '#475569', fontSize: 13 }}>Sàn</span>
+    <div className={propertyStyles.roomPaint}>
+      <Text strong className={propertyStyles.paintTitle}>Màu sàn và tường</Text>
+      <Flex align="center" gap={8} className={propertyStyles.paintRow}>
+        <span className={propertyStyles.paintLabel}>Sàn</span>
         <ColorPicker size="small" disabledAlpha showText value={room.paint?.floor ?? DEFAULT_FLOOR}
           onChangeComplete={(c) => paintRoomRegion({ kind: 'floor' }, c.toHexString())} />
         <Button size={sz} aria-label="Sàn: màu mặc định" disabled={!room.paint?.floor} onClick={() => paintRoomRegion({ kind: 'floor' }, undefined)}>
           Mặc định
         </Button>
       </Flex>
-      <Flex align="center" gap={8} style={{ marginBottom: 6 }}>
-        <span className="lbl" style={{ width: 90, color: '#475569', fontSize: 13 }}>Tường (tất cả)</span>
+      <Flex align="center" gap={8} className={propertyStyles.paintRow}>
+        <span className={propertyStyles.paintLabel}>Tường (tất cả)</span>
         <ColorPicker size="small" disabledAlpha showText value={room.paint?.wall ?? DEFAULT_WALL}
           onChangeComplete={(c) => paintRoomRegion({ kind: 'walls' }, c.toHexString())} />
         <Button size={sz} aria-label="Tường: màu mặc định" disabled={!hasWallPaint} onClick={() => paintRoomRegion({ kind: 'walls' }, undefined)}>
           Mặc định
         </Button>
       </Flex>
-      <Text type="secondary" style={uiStyles.note}>
+      <Text type="secondary" className={uiStyles.note}>
         Tô riêng từng tường hoặc vách: bật "Tô màu" trên thanh công cụ rồi bấm vào tường trong 3D.
       </Text>
     </div>
@@ -438,6 +449,8 @@ function RoomPaintSection() {
 }
 
 function ModuleSection() {
+  const { styles: uiStyles } = useUiStyles();
+  const { styles: propertyStyles } = usePropertyStyles();
   const sz = useControlSize();
   const room = useScene((s) => s.scene.room);
   const item = useScene((s) => s.scene.items.find((i) => i.id === s.selectedId) ?? null);
@@ -445,7 +458,7 @@ function ModuleSection() {
   if (!item) {
     return (
       <section>
-        <Title level={5} style={uiStyles.sectionTitle}>Module</Title>
+        <Title level={5} className={uiStyles.sectionTitle}>Module</Title>
         <Text type="secondary">Chọn một module (ở 2D hoặc 3D) để nhập kích thước.</Text>
       </section>
     );
@@ -458,8 +471,8 @@ function ModuleSection() {
 
   return (
     <section>
-      <Title level={5} style={uiStyles.sectionTitle}>{isOpening ? (isWindow ? 'Cửa sổ đã chọn' : 'Cửa đã chọn') : item.kind === 'person' ? 'Người đã chọn' : 'Module đã chọn'}</Title>
-      <Text strong style={{ display: 'block', marginBottom: 8 }}>{mod?.name ?? item.moduleId}</Text>
+      <Title level={5} className={uiStyles.sectionTitle}>{isOpening ? (isWindow ? 'Cửa sổ đã chọn' : 'Cửa đã chọn') : item.kind === 'person' ? 'Người đã chọn' : 'Module đã chọn'}</Title>
+      <Text strong className={propertyStyles.moduleName}>{mod?.name ?? item.moduleId}</Text>
       <NumField label={isOpening ? 'Rộng cửa' : 'Dài'} unit="mm" value={item.width} min={lim.width[0]} max={lim.width[1]}
         hint={isOpening ? `Chiều ngang ô cửa · ${rangeText(lim.width)}` : `Chiều mặt trước · ${rangeText(lim.width)}`}
         onCommit={(v) => resizeItem(item.id, { width: v })} />
@@ -475,7 +488,7 @@ function ModuleSection() {
       )}
 
       {isOpening ? (
-        <Space wrap style={{ margin: '2px 0 6px' }}>
+        <Space wrap className={propertyStyles.moduleActions}>
           <Button size={sz} icon={<SwapOutlined />} onClick={() => flipOpening(item.id)}>
             Lật mặt (đổi phía mở)
           </Button>
@@ -488,7 +501,7 @@ function ModuleSection() {
           <NumField label={item.kind === 'person' ? 'Hướng nhìn' : 'Góc xoay'} unit="°" decimals={1} value={item.rotation} min={0} max={360}
             hint="Kéo ● phía sau trên 2D để xoay tự do. Kích thước không đổi."
             onCommit={(v) => setItemRotation(item.id, v)} />
-          <Space wrap style={{ margin: '2px 0 6px' }}>
+          <Space wrap className={propertyStyles.moduleActions}>
             <Button size={sz} onClick={() => rotateSelectedBy(-15)}>−15°</Button>
             <Button size={sz} onClick={() => rotateSelectedBy(15)}>+15°</Button>
             {!item.kind && (
@@ -500,7 +513,7 @@ function ModuleSection() {
         </>
       )}
       <ColorSection item={item} mod={mod} />
-      <Space wrap style={{ marginTop: 6 }}>
+      <Space wrap className={uiStyles.inlineActions}>
         {mod && (
           <Button size={sz} icon={<ReloadOutlined />} onClick={() => resizeItem(item.id, { ...mod.size })}>
             Kích thước mặc định
