@@ -3,8 +3,8 @@ import {
   alignSelectedToWall, commitItemTransform, commitOutline, createPlacement, placeModule, rotateSelected,
   rotateSelectedBy, setItemRotation,
 } from './actions';
-import { angleDiff, isPlacementValid, quadOf } from './geometry';
-import { polygonArea } from './polygon';
+import { angleDiff, isPlacementValid, quadOf } from './geometry/geometry';
+import { polygonArea } from './geometry/polygon';
 import { emptyScene, useScene } from './store';
 import type { CatalogModule } from './types';
 import { useUi } from '../ui/store';

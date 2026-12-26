@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyRoomLayout, applyUserTemplate, createPlacement, resizeItem } from './actions';
-import { isPlacementValid } from './geometry';
+import { isPlacementValid } from './geometry/geometry';
 import { emptyScene, useScene } from './store';
 import type { CatalogModule } from './types';
-import { makeTemplate } from './userTemplates';
+import { makeTemplate } from '../templates/userTemplates';
 import { useCustomModules } from '../catalog/customModuleStore';
 import { buildModule } from '../catalog/customModules';
 

@@ -7,8 +7,8 @@ import { useCustomModules } from '../catalog/customModuleStore';
 import { emptyScene, useScene } from '../scene/store';
 import { ToastBridge } from '../ui/ToastBridge';
 import { useUi } from '../ui/store';
-import { CatalogPanel } from './CatalogPanel';
-import { PropertiesPanel } from './PropertiesPanel';
+import { CatalogPanel } from './catalog/CatalogPanel';
+import { PropertiesPanel } from './properties/PropertiesPanel';
 
 const wrap = (ui: React.ReactNode) =>
   render(

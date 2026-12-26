@@ -1,5 +1,5 @@
 import type { Placement } from '../scene/types';
-import { MM } from '../scene/to3d';
+import { MM } from '../scene/geometry/to3d';
 
 interface Props {
   item: Placement;

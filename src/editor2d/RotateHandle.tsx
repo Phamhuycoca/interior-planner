@@ -1,5 +1,5 @@
 import { Circle, Line, Text } from 'react-konva';
-import { snapAngle } from '../scene/geometry';
+import { snapAngle } from '../scene/geometry/geometry';
 import type { Placement } from '../scene/types';
 
 interface Props {

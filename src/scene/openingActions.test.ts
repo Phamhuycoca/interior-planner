@@ -3,10 +3,10 @@ import {
   addPartition, applyRoomLayout, commitOutline, createPlacement, flipOpening, placeModule, removePartition,
   resizeItem, rotateSelectedBy, setItemRotation, toggleHinge, updatePartition,
 } from './actions';
-import { hostOf, isPlacementValid } from './geometry';
+import { hostOf, isPlacementValid } from './geometry/geometry';
 import { emptyScene, useScene } from './store';
 import { findModule } from '../catalog/useCatalog';
-import { makeTemplate, parseTemplates, serializeTemplates } from './userTemplates';
+import { makeTemplate, parseTemplates, serializeTemplates } from '../templates/userTemplates';
 import { useUi } from '../ui/store';
 
 const room = () => useScene.getState().scene.room;

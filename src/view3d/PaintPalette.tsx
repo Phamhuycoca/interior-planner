@@ -1,5 +1,5 @@
 import { Button, ColorPicker, Segmented, Typography } from 'antd';
-import { SWATCHES } from '../scene/palette';
+import { SWATCHES } from '../scene/paint/palette';
 import { useUi } from '../ui/store';
 
 const { Text } = Typography;

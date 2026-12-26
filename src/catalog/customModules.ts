@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import { isHexColor, normalizeHex } from '../scene/palette';
+import { isHexColor, normalizeHex } from '../scene/paint/palette';
 import type { CatalogModule } from '../scene/types';
 
 export const MAX_CUSTOM = 30; // ảnh nằm trong localStorage nên giới hạn số lượng

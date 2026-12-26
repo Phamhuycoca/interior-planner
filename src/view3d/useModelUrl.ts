@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getModel } from '../catalog/modelDb';
+import { getModel } from '../catalog/assets/modelDb';
 import { modelKey } from '../catalog/customModules';
 
 const cache = new Map<string, Promise<string | null>>();

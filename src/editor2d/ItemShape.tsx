@@ -1,7 +1,7 @@
 import { Circle, Ellipse, Group, Line, Rect, Text } from 'react-konva';
 import type { Node } from 'konva/lib/Node';
-import { footprint } from '../scene/geometry';
-import { tint } from '../scene/palette';
+import { footprint } from '../scene/geometry/geometry';
+import { tint } from '../scene/paint/palette';
 import type { CatalogModule, Placement } from '../scene/types';
 import { doorLeaves } from './symbols';
 

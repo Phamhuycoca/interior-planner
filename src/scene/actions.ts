@@ -5,17 +5,17 @@ import { GRID } from './constants';
 import {
   alignToWall, computeSnap, findFreeSpot, footprint, frontOf, hostOf, isPlacementValid, normalizeRotation, roomBounds,
   rotationForFront,
-} from './geometry';
+} from './geometry/geometry';
 import { findModule } from '../catalog/useCatalog';
-import { isHexColor, normalizeHex } from './palette';
-import { isRegionId, MAX_REGIONS } from './paint';
-import { buildRoomPoints, normalizeLayout, validateLayout, type RoomTemplate } from './roomTemplates';
+import { isHexColor, normalizeHex } from './paint/palette';
+import { isRegionId, MAX_REGIONS } from './paint/paint';
+import { buildRoomPoints, normalizeLayout, validateLayout, type RoomTemplate } from '../templates/roomTemplates';
 import {
   DEFAULT_THICKNESS, insertVertex, longestChord, MAX_PARTITIONS, MIN_PARTITION, outlineOf, partitionLength,
   removeVertex, setEdgeLength, validatePartition,
-} from './roomShape';
+} from './geometry/roomShape';
 import type { CatalogModule, OutlineVertex, Partition, Placement, Room, RoomLayout, Vec2 } from './types';
-import type { UserTemplate } from './userTemplates';
+import type { UserTemplate } from '../templates/userTemplates';
 
 export function createPlacement(m: CatalogModule, at: Vec2): Placement {
   return {

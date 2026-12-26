@@ -3,25 +3,25 @@ import Konva from 'konva';
 import { Layer, Line, Stage, Text } from 'react-konva';
 import type { KonvaEventObject, Node } from 'konva/lib/Node';
 import { useScene } from '../scene/store';
-import { computeSnap, isPlacementValid, roomBounds, wallAngleBases, type Guide } from '../scene/geometry';
+import { computeSnap, isPlacementValid, roomBounds, wallAngleBases, type Guide } from '../scene/geometry/geometry';
 import {
   commitItemTransform, commitOutline, insertOutlineVertex, placeModule, updatePartition,
 } from '../scene/actions';
 import {
   moveVertex, nearestOnBoundary, outlineOf, roundOutline, snapVertex, validateOutline, validatePartition,
-} from '../scene/roomShape';
+} from '../scene/geometry/roomShape';
 import { DND_MIME, GRID, SNAP_PX } from '../scene/constants';
 import type { OutlineVertex, Partition, Placement, Vec2 } from '../scene/types';
 import { useCatalog } from '../catalog/useCatalog';
 import { useUi } from '../ui/store';
-import { useMedia } from '../ui/useMedia';
+import { useMedia } from '../shared/useMedia';
 import { GridLines, type View } from './GridLines';
 import { ItemShape } from './ItemShape';
 import { pinchView, type PinchState } from './pinch';
 import { RoomEditLayer } from './RoomEditLayer';
 import { RotateHandle } from './RotateHandle';
-import { paneClass } from '../ui/ViewPanes';
-import { useElementSize } from './useElementSize';
+import { paneClass } from '../app/layout/ViewPanes';
+import { useElementSize } from '../shared/useElementSize';
 
 // Cho phép sự kiện chạm thứ hai đến Stage trong lúc đang kéo một module (cần cho thao tác hai ngón)
 Konva.hitOnDragEnabled = true;

@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { paintRoomRegion } from '../scene/actions';
-import { DEFAULT_FLOOR, DEFAULT_PARTITION, DEFAULT_WALL } from '../scene/palette';
-import { MM, partitionTransform, polygonSign, wallHoles, wallPieces, wallTransform } from '../scene/to3d';
+import { DEFAULT_FLOOR, DEFAULT_PARTITION, DEFAULT_WALL } from '../scene/paint/palette';
+import { MM, partitionTransform, polygonSign, wallHoles, wallPieces, wallTransform } from '../scene/geometry/to3d';
 import type { Placement, Room } from '../scene/types';
 import { useUi } from '../ui/store';
 

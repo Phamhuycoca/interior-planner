@@ -4,13 +4,13 @@ import {
   createPlacement, insertOutlineVertex, placeModule, removeOutlineVertex, removePartition,
   setOutlineEdgeLength, setOutlineVertex, setPartitionLength, updatePartition,
 } from './actions';
-import { isPlacementValid } from './geometry';
-import { isSimplePolygon } from './polygon';
-import { ROOM_TEMPLATES } from './roomTemplates';
+import { isPlacementValid } from './geometry/geometry';
+import { isSimplePolygon } from './geometry/polygon';
+import { ROOM_TEMPLATES } from '../templates/roomTemplates';
 import { emptyScene, useScene } from './store';
 import type { CatalogModule } from './types';
 import { useUi } from '../ui/store';
-import { makeTemplate, parseTemplates, serializeTemplates } from './userTemplates';
+import { makeTemplate, parseTemplates, serializeTemplates } from '../templates/userTemplates';
 
 const box: CatalogModule = { id: 'sofa-3', name: 'Sofa', category: 'x', mount: 'floor', price: 1, size: { width: 1000, depth: 500, height: 800 } };
 const room = () => useScene.getState().scene.room;

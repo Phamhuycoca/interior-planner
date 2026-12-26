@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { CatalogModule } from '../scene/types';
-import { safeStorage } from '../ui/safeStorage';
+import { safeStorage } from '../shared/safeStorage';
 import { MAX_CUSTOM, parseCustomModules } from './customModules';
 
 interface ModuleState {

@@ -55,10 +55,29 @@ npm run build      # typecheck + build
 - Mẫu của tôi lưu cả hình phòng tự do và vách ngăn.
 - **Thêm module**: nút **＋ Thêm module** ở thư viện bên trái. Nhập tên, nhóm, cách lắp (đứng sàn/treo tường), Dài × Rộng × Cao, giá, và tải ảnh mặt trước (tự thu nhỏ, dán lên mặt trước khối 3D). Module "Của tôi" sửa/xóa được, xuất/nhập JSON để chia sẻ. Module có sẵn nằm ở `src/catalog/mock.json`.
 - **Mô hình 3D (.glb)**: trong hộp thoại Thêm/Sửa module, tải file `.glb` (một file, tối đa 50 MB) để 3D hiện đúng hình dáng thật thay vì khối hộp. Mô hình tự co giãn cho vừa Dài × Rộng × Cao, đáy chạm sàn, mặt trước quay về +Z (đổi "Hướng mặt trước" nếu lệch). File lưu ở IndexedDB của trình duyệt và không nằm trong file JSON xuất ra. Module có sẵn: đặt file vào `public/models/` rồi thêm `"model": "/models/ten-file.glb"` (và `"modelRotation"` nếu cần) vào `src/catalog/mock.json`.
-- Thêm mẫu phòng có sẵn trong code: sửa `src/scene/roomTemplates.ts`.
-- Logic nằm ở `src/scene/` (thuần TS, không dính React) để dùng lại cho 3D và backend.
+- Thêm mẫu phòng có sẵn trong `src/templates/roomTemplates.ts`.
 
-Quy ước 2D -> 3D (có test): `src/scene/to3d.ts`. Hiện module 3D là hộp đúng kích thước; nhánh GLB/texture thay ở `view3d/ItemMesh.tsx`.
+## Cấu trúc mã nguồn
+
+Ứng dụng khởi động từ `src/main.tsx`. Các đường dẫn dưới đây tính từ `src/`.
+
+| Thư mục | Chức năng |
+| --- | --- |
+| `app/` | Ghép giao diện trong `App.tsx`, định kiểu chung và quản lý bố cục, thanh công cụ, phím tắt trong `layout/` |
+| `editor2d/` | Vẽ và chỉnh sửa mặt bằng 2D |
+| `view3d/` | Dựng phòng và nội thất 3D, hiển thị mô hình trong `ItemMesh.tsx` |
+| `scene/` | Dữ liệu và thao tác chỉnh sửa. `geometry/` xử lý hình học và chuyển tọa độ 2D sang 3D trong `to3d.ts`. `paint/` xử lý sơn và bảng màu |
+| `catalog/` | Danh mục nội thất và module tự tạo. `assets/` xử lý ảnh, texture và tệp GLB |
+| `panels/` | Bảng thư viện trong `catalog/` và bảng thuộc tính trong `properties/` |
+| `project/` | Menu dự án, nhập, xuất và tự động lưu |
+| `templates/` | Mẫu phòng có sẵn, mẫu người dùng và hình xem trước |
+| `ui/` | Trạng thái giao diện, thông báo và cấu hình Ant Design trong `antd.ts` |
+| `shared/` | Trường nhập số, hook đo kích thước, tiện ích tệp và lưu trữ dùng chung |
+| `test/` | Thiết lập chung cho Vitest |
+
+SCSS được nạp từ `app/styles/index.scss`. Chỉnh bố cục và responsive trong `_layout.scss`, các bảng điều khiển trong `_panels.scss` và bảng màu trong `_paint.scss`. Khi tùy chỉnh Ant Design, dùng `plannerTheme` và các prop `style`, `styles` trong `ui/antd.ts`.
+
+Đặt tệp `*.test.ts` hoặc `*.test.tsx` cạnh phần mã được kiểm thử. Chạy `npm test` để kiểm thử và `npm run build` để kiểm tra kiểu dữ liệu và tạo bản phát hành.
 
 ## Tối ưu file GLB
 
