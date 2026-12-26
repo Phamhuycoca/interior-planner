@@ -76,7 +76,7 @@ export function Canvas2D({ visible = true }: { visible?: boolean } = {}) {
 
   const fit = useCallback(() => {
     if (!hasSize) return;
-    const pad = 80;
+    const pad = clamp(Math.min(size.width, size.height) * 0.15, 48, 80);
     const bw = bounds.maxX - bounds.minX;
     const bh = bounds.maxY - bounds.minY;
     const scale = clamp(Math.min((size.width - pad * 2) / bw, (size.height - pad * 2) / bh), MIN_SCALE, MAX_SCALE);
@@ -94,32 +94,17 @@ export function Canvas2D({ visible = true }: { visible?: boolean } = {}) {
   const roomEditRef = useRef(roomEdit);
   roomEditRef.current = roomEdit;
   const lastNonce = useRef(fitNonce);
-  const fitted = useRef(false);
+  const lastSize = useRef(size);
   useEffect(() => {
+    if (!visible || !hasSize) return;
+    const resized = lastSize.current !== size;
+    lastSize.current = size;
     const requested = lastNonce.current !== fitNonce;
     lastNonce.current = fitNonce;
-    if (roomEditRef.current && !requested && fitted.current) return; // đang chỉnh phòng: không để khung nhìn tự nhảy
+    // Khi kéo đỉnh phòng, chỉ căn lại nếu khung đổi kích thước hoặc người dùng yêu cầu.
+    if (roomEditRef.current && !requested && !resized) return;
     fitRef.current();
-    if (hasSize) fitted.current = true;
-  }, [boundsKey, hasSize, fitNonce]);
-
-  // Đổi chế độ xem làm khung 2D rộng/hẹp lại: căn lại khung nhìn MỘT lần khi kích thước mới đã ổn định (không căn từng khung hình)
-  const viewMode = useUi((s) => s.viewMode);
-  const prevMode = useRef(viewMode);
-  const pendingFit = useRef(false);
-  useEffect(() => {
-    if (prevMode.current === viewMode) return;
-    prevMode.current = viewMode;
-    pendingFit.current = true;
-    const t = setTimeout(() => (pendingFit.current = false), 800); // kích thước không đổi thì bỏ yêu cầu, tránh căn lại bất ngờ về sau
-    return () => clearTimeout(t);
-  }, [viewMode]);
-  useEffect(() => {
-    if (pendingFit.current && visible && hasSize) {
-      pendingFit.current = false;
-      fitRef.current();
-    }
-  }, [size.width, size.height, visible, hasSize]);
+  }, [boundsKey, size, visible, hasSize, fitNonce]);
 
   const validity = useMemo(() => {
     const m = new Map<string, boolean>();
