@@ -1,4 +1,5 @@
-import { by, sum, title, due, job, today } from '../records/domain';
+import { by, sum, title, due, job } from '../records/domain';
+import { overdue } from '../../shared/dates';
 import { closed, type Reports, type ReportContext } from '../reports/context';
 function production({ db, of, active }: ReportContext) {
   return by(db, 'job').map((j) => {
@@ -24,7 +25,8 @@ function equipment({ db, of, active }: ReportContext) {
       Máy: m[title],
       'Số lần': repairs.length,
       'Chi phí': sum(repairs, (x) => x['Chi phí']),
-      'Lịch tiếp theo': [m[due], ...repairs.map((r) => r[due])].filter((x) => x >= today()).sort()[0] || '—',
+      'Lịch tiếp theo':
+        [m[due], ...repairs.map((r) => r[due])].filter((x) => x && !overdue(x)).sort()[0] || '—',
     };
   });
 }

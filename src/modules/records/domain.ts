@@ -1,5 +1,6 @@
 import { roles } from '../../routers/roles.js';
 import { page } from '../../routers/routes.js';
+import { validDate } from '../../shared/dates.js';
 export const dashboardCards = ['order', 'project', 'job', 'task', 'customer', 'purchase'];
 export type Row = { id: string; kind: string; [key: string]: any };
 export type DB = Row[];
@@ -133,10 +134,7 @@ export function validate(db: DB, r: Row) {
       );
     else if (f !== lines) check(typeof v === 'string', 'Sai kiểu ' + f);
     if (f === date || f === due || f.startsWith('Ngày '))
-      check(
-        /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v,
-        'Ngày không hợp lệ',
-      );
+      check(validDate(v, f === due), 'Ngày hoặc giờ không hợp lệ');
   }
   for (const f of p.fields) validateField(r, f);
   if (p.fields.includes(lines)) {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateField } from '../../components/DateField';
 import { Button, Form, Input, InputNumber, Select, Modal, Typography, Flex } from 'antd';
 import {
   type DB,
@@ -98,7 +99,7 @@ export function Editor({ draft, db, act, close }: { draft: Draft; db: DB; act: A
         ) : f === 'Mật khẩu' ? (
           <Input.Password autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" />
         ) : f === date || f === due || f.startsWith('Ngày ') ? (
-          <Input type="date" />
+          <DateField withTime={f === due} />
         ) : f === 'Ghi chú' || f.includes('Kết quả') ? (
           <Input.TextArea rows={2} />
         ) : (

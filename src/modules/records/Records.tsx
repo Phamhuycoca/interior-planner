@@ -1,11 +1,15 @@
 import { App, Button, Flex, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
+import { DateField } from '../../components/DateField';
+import { displayDate } from '../../shared/dates';
+import dayjs from 'dayjs';
 import {
   by,
   find,
   money,
   title,
   date,
+  due,
   status,
   qty,
   price,
@@ -82,8 +86,20 @@ export function Records(c: Context) {
         )}
         {isReport && !['permissions', 'inventory', 'needs'].includes(k) && (
           <Space wrap>
-            Từ <input type="date" value={a} onChange={(e) => start(e.target.value)} /> đến{' '}
-            <input type="date" value={b} onChange={(e) => end(e.target.value)} />
+            <DateField
+              aria-label="Từ ngày"
+              placeholder="Từ ngày"
+              value={a}
+              onChange={start}
+              maxDate={b ? dayjs(b) : undefined}
+            />
+            <DateField
+              aria-label="Đến ngày"
+              placeholder="Đến ngày"
+              value={b}
+              onChange={end}
+              minDate={a ? dayjs(a) : undefined}
+            />
           </Space>
         )}
         {k === 'task' && (
@@ -109,7 +125,7 @@ export function Records(c: Context) {
       ) : (
         <div className={styles.box}>
           {isReport ? (
-            <Grid data={data} compact={c.layout.compact} />
+            <Grid data={data} compact={c.layout.compact} dateColumns={['Hạn', 'Lịch tiếp theo']} />
           ) : (
             <Table<Row>
               expandable={
@@ -121,7 +137,7 @@ export function Records(c: Context) {
                             {value(r, 'Chi nhánh') || c.layout.brand || 'Orbit'} · {p.label} · {r[title]}
                           </b>
                           <p>
-                            {value(r, 'Khách hàng')} · {r[date]}
+                            {value(r, 'Khách hàng')} · {displayDate(r[date])}
                           </p>
                           <Grid
                             compact
@@ -188,6 +204,7 @@ export function Records(c: Context) {
                   title: f,
                   render: (_: unknown, r: Row) => {
                     const v = value(r, f);
+                    if (f === date || f === due || f.startsWith('Ngày ')) return displayDate(v);
                     return typeof v === 'number' ? (
                       v.toLocaleString('vi-VN')
                     ) : typeof v === 'string' && /^https:\/\//.test(v) ? (

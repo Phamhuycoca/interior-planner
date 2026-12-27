@@ -1,6 +1,7 @@
 import { Button, Flex, Progress } from 'antd';
 import { find, title, date, due, status, today, type DB, type Row } from '../records/domain';
 import { useStyles } from '../../styles/orbit';
+import { displayDate } from '../../shared/dates';
 import { page } from '../../routers/routes';
 import { type Context } from '../records/types';
 export function Tasks({ items, mode, edit, act }: Context & { items: DB; mode: string }) {
@@ -38,7 +39,7 @@ export function Tasks({ items, mode, edit, act }: Context & { items: DB; mode: s
         ))}
       </Flex>
     );
-  const day = (s: string) => Date.parse(s || today()) / 86400000;
+  const day = (s: string) => Date.parse((s || today()).slice(0, 10)) / 86400000;
   const start = Math.min(...items.map((r) => day(r[date] || r[due])), day(today())),
     end = Math.max(...items.map((r) => day(r[due] || r[date])), day(today()));
   return (
@@ -49,7 +50,7 @@ export function Tasks({ items, mode, edit, act }: Context & { items: DB; mode: s
         return (
           <div key={r.id}>
             <Button type="link" onClick={() => open(r)}>
-              {r[title]} · {r[date] || '—'} → {r[due] || '—'}
+              {r[title]} · {displayDate(r[date])} → {displayDate(r[due])}
             </Button>
             <div
               style={{

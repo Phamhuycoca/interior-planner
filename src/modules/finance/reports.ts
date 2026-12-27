@@ -13,8 +13,8 @@ import {
   purchase,
   customer,
   fund,
-  today,
 } from '../records/domain';
+import { overdue } from '../../shared/dates';
 import { type Reports, type ReportContext } from '../reports/context';
 function ledger({ of, group, cash }: ReportContext) {
   return group(
@@ -52,7 +52,7 @@ function debts({ db, b, of, name, active, orders, cash }: ReportContext) {
       'Trả hàng': returned,
       'Còn lại': left,
       Hạn: r[due],
-      'Cảnh báo': left > 0 && r[due] < today() ? 'Quá hạn' : '',
+      'Cảnh báo': left > 0 && overdue(r[due]) ? 'Quá hạn' : '',
     };
   });
 }

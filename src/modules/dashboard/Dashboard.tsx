@@ -1,5 +1,6 @@
 import { Button, Progress, Tag } from 'antd';
-import { by, dashboardCards, title, due, status, mat, wh, total, today } from '../records/domain';
+import { by, dashboardCards, title, due, status, mat, wh, total } from '../records/domain';
+import { displayDate, overdue } from '../../shared/dates';
 import { report } from '../reports/reports';
 import { closed } from '../reports/context';
 import { useStyles } from '../../styles/orbit';
@@ -39,7 +40,7 @@ export function Dashboard(c: Context) {
           <Grid
             compact
             data={pending.map((r) => ({
-              Ngày: <Tag color={r[due] < today() ? 'red' : 'cyan'}>{r[due]}</Tag>,
+              Ngày: <Tag color={overdue(r[due]) ? 'red' : 'cyan'}>{displayDate(r[due])}</Tag>,
               'Công việc': <a href={page(r.kind).path}>{r[title]}</a>,
               'Phân hệ': page(r.kind).label,
             }))}
