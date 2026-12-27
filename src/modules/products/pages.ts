@@ -1,0 +1,36 @@
+import type { Screen } from '../../routers/types.js';
+export default [
+  {
+    key: 'category',
+    group: 'Sản phẩm',
+    label: 'Danh mục sản phẩm',
+    hint: 'Phân nhóm sản phẩm theo tên và đơn vị tính.',
+    path: '/admin/products/category',
+    states: [],
+    next: [],
+    required: ['Tên / nội dung'],
+    optional: ['Đơn vị', 'Ghi chú'],
+  },
+  {
+    key: 'product',
+    group: 'Sản phẩm',
+    label: 'Sản phẩm & bảng giá',
+    hint: 'Khai báo kích thước, màu, giá bán và đơn vị để lập báo giá.',
+    path: '/admin/products/product',
+    states: [],
+    next: [],
+    required: ['Tên / nội dung', 'Đơn vị', 'Đơn giá'],
+    optional: ['Danh mục', 'Chất liệu', 'Màu', 'Dài (mm)', 'Rộng (mm)', 'Dày (mm)', 'Cao (mm)', 'Ghi chú'],
+  },
+  {
+    key: 'finish',
+    group: 'Sản phẩm',
+    label: 'Chất liệu & màu sắc',
+    hint: 'Lưu mã màu, nhóm chất liệu và ảnh tham khảo.',
+    path: '/admin/products/finish',
+    states: [],
+    next: [],
+    required: ['Tên / nội dung'],
+    optional: ['Mã màu', 'Nhóm chất liệu', 'Ảnh tham khảo', 'Ghi chú'],
+  },
+] satisfies Screen[];

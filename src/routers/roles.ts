@@ -1,0 +1,28 @@
+export const roles: Record<string, string[]> = {
+  'Quản trị': [
+    'Kinh doanh',
+    'Sản phẩm',
+    'Kỹ thuật',
+    'Sản xuất',
+    'Kho hàng',
+    'Mua hàng',
+    'Giao hàng & bảo hành',
+    'Tài chính',
+    'Nhân sự',
+    'Hệ thống',
+  ],
+  'Kinh doanh': ['Kinh doanh', 'Sản phẩm', 'Giao hàng & bảo hành'],
+  'Kỹ thuật': ['Sản phẩm', 'Kỹ thuật', 'Sản xuất', 'Kho hàng'],
+  'Thủ kho': ['Kho hàng', 'Mua hàng'],
+  'Kế toán': ['Kinh doanh', 'Sản phẩm', 'Kho hàng', 'Mua hàng', 'Tài chính', 'Nhân sự'],
+  'Quản đốc': [
+    'Kinh doanh',
+    'Sản phẩm',
+    'Kỹ thuật',
+    'Sản xuất',
+    'Kho hàng',
+    'Mua hàng',
+    'Giao hàng & bảo hành',
+    'Nhân sự',
+  ],
+};

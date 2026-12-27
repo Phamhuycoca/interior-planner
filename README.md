@@ -1,13 +1,37 @@
-# Interior Planner — Editor 2D + View 3D
+# Orbit · Quản lý xưởng và thiết kế nội thất
 
-Khuyên dùng **Node.js 24.15+** (nhánh 24) để chạy đầy đủ bộ kiểm thử.
+Dùng **Node.js 24.15+** (nhánh 24). Vite chạy cả ứng dụng và API khi phát triển.
 
 ```bash
 npm install
 npm run dev        # chạy thử
-npm test           # test hàm hình học (snap, va chạm, phòng chữ L)
+npm test           # kiểm thử Orbit và trình thiết kế
 npm run build      # typecheck + build
 ```
+
+## Bắt đầu
+
+1. Mở địa chỉ Vite in ra và tạo tài khoản quản trị đầu tiên tại `/login`. Dùng mật khẩu riêng từ 8 đến 256 ký tự. Khi chạy local trên localhost hoặc 127.0.0.1 với SQLite mặc định, để trống mã khởi tạo. Không có mật khẩu mặc định.
+2. Mở **Hệ thống → Tài khoản** để cấp quyền. Bảng **Vai trò & phân quyền** phản ánh 6 vai trò trong workbook. Để đặt lại mật khẩu, sửa tài khoản và nhập mật khẩu mới. Để trống nếu muốn giữ mật khẩu hiện tại.
+3. Tạo **Kinh doanh → Khách hàng**, chọn **Tạo tiếp → Công trình**. Mở **2D/3D** từ công trình hoặc menu chính. Chọn **Lưu vào công trình** để ghi thiết kế hiện tại, **Mở bản lưu** để thay phiên vẽ bằng dữ liệu từ máy chủ. Mỗi công trình có một bản JSON hiện hành, hãy xuất tệp nếu cần giữ phiên bản cũ. Mục **Thiết kế & bản vẽ** ghi nhận phiên bản, đường dẫn tài liệu và trạng thái duyệt riêng.
+4. Khai báo sản phẩm và bảng giá, lập báo giá rồi dùng **Tạo tiếp** để kế thừa hạng mục sang hợp đồng và đơn hàng. Nhấn nút mở rộng dòng để xem chi tiết. Với đơn nhiều sản phẩm, tạo lệnh riêng và chọn sản phẩm tương ứng.
+5. Khai báo kho, vật tư rồi nhập tồn đầu bằng phiếu nhập. Khi kiểm kê, chọn **Điều chỉnh** để tạo phiếu bù chênh lệch với tồn hiện tại. Lượng đã giữ chỉ được xuất một lần hoặc giải phóng. Kiểm tra tồn khả dụng được thực hiện trên tổng lượng hiện tại, không tái dựng số dư từng ngày khi nhập lùi ngày.
+6. **Kỹ thuật → Danh sách cắt** có tệp Excel mẫu. Điền tên duy nhất hoặc mã đầy đủ của vật tư và công trình. Nhập tối đa 2.000 dòng mỗi tệp .xlsx, 3 MB. Ký hiệu chỉ cạnh `2D1R` là hai cạnh dài và một cạnh rộng, `4` là cả bốn cạnh. Sơ đồ xếp theo hàng, không xoay chi tiết. Kiểm tra vân, khổ tấm và mạch cưa trước khi sử dụng.
+
+## Dữ liệu và triển khai
+
+- `src/modules/*/pages.ts` và `src/routers/roles.ts` lưu cấu hình 65 màn hình và phân quyền trích từ hai sheet của `Orbit-Mo-ta-chuc-nang.xlsx`. Chỉnh workbook không tự thay đổi cấu hình. `api/orbit.ts` xử lý phiên, phân quyền và ghi dữ liệu. Vite gắn API tại `/api/orbit`. Chỉ phục vụ thư mục dist bằng máy chủ tĩnh sẽ thiếu API.
+- Mặc định SQLite nằm tại `~/.orbit-planner/orbit.sqlite` trong thư mục người dùng chạy Node. Nút **Hệ thống → Nhật ký hệ thống → Sao lưu SQLite** tải dữ liệu và tài khoản, loại bỏ phiên đăng nhập. Giữ tệp ở nơi riêng tư. Để khôi phục local, dừng máy chủ, giữ bản sao tệp hiện tại rồi thay bằng tệp sao lưu và khởi động lại.
+- Trước khi triển khai Vercel, cấu hình biến phía máy chủ `ORBIT_DB_URL` (URL libSQL từ xa), `ORBIT_DB_TOKEN` (quyền đọc ghi) và `ORBIT_SETUP_KEY` (mã bí mật để tạo quản trị viên lần đầu). Không dùng tiền tố VITE cho các biến này. Dùng cơ sở dữ liệu riêng cho preview. Tạo tài khoản trên bản triển khai rồi kiểm tra đăng nhập, quyền và lưu bản vẽ trước khi dùng dữ liệu thật.
+- Bản hiện tại lưu toàn bộ dữ liệu nghiệp vụ dưới dạng một tài liệu JSON có kiểm tra phiên bản trong SQLite. Phù hợp thử nghiệm nhóm nhỏ. Nếu có cập nhật đồng thời, tải lại trước khi lưu. Chưa có phân trang phía máy chủ, lưu trữ tệp đính kèm tập trung hoặc đồng bộ GLB. Ảnh tham khảo, bản vẽ và biên bản có thể ghi bằng đường dẫn. Module tùy chỉnh, mẫu cá nhân và GLB của trình vẽ vẫn phụ thuộc trình duyệt. Không dùng chung hồ sơ trình duyệt giữa những người cần cách ly các dữ liệu này.
+
+## Quy ước tính toán
+
+- Giá dòng bằng đơn giá nhân số lượng và hệ số kích thước. Kích thước nhập bằng mm. Hệ số cho m, m², m³ lần lượt là dài, dài × rộng, dài × rộng × dày sau khi đổi sang mét. Đơn vị khác tính theo số lượng. Tổng tiền được làm tròn đến đồng sau khi trừ chiết khấu, cộng phụ phí rồi tính VAT.
+- Công nợ trừ phiếu đã thanh toán và giá trị trả hàng. Lãi dự kiến bằng giá trị đơn trừ chi phí gắn trực tiếp với công trình.
+- Lương tháng theo ngày trên bảng lương, gồm số công × đơn giá ngày, giờ tăng ca × đơn giá tăng ca, tiền khoán và phụ cấp, trừ tạm ứng và khấu trừ. Lương tính lại theo dữ liệu hiện tại, chưa khóa sổ kỳ đã duyệt.
+
+## Trình thiết kế nội thất
 
 - Kéo module từ thư viện vào mặt bằng (hoặc nhấp để thêm).
 - Kéo để di chuyển: tự hút vào tường, cạnh module khác, lưới 50 mm. Vị trí sai (va chạm/ra ngoài) sẽ hoàn về chỗ cũ.
@@ -53,9 +77,9 @@ npm run build      # typecheck + build
   - mẫu tham số (chữ nhật, L, U) bấm **Chuyển sang vẽ tự do** để thêm đỉnh/bo góc, giữ nguyên hình hiện tại.
 - **Vách ngăn**: **Thêm vách** tạo một vách chia đôi phòng; kéo hai đầu (tự dính vào tường), hoặc nhập độ dài, độ dày (20–500 mm), chiều cao (thấp hơn trần = vách lửng), tọa độ hai đầu. Vách chặn nội thất (kể cả vách xiên) và hiện ở 3D. Mẫu "Phòng chia đôi bằng vách" và "Căn hộ 2 phòng" có sẵn vách.
 - Mẫu của tôi lưu cả hình phòng tự do và vách ngăn.
-- **Thêm module**: nút **＋ Thêm module** ở thư viện bên trái. Nhập tên, nhóm, cách lắp (đứng sàn/treo tường), Dài × Rộng × Cao, giá, và tải ảnh mặt trước (tự thu nhỏ, dán lên mặt trước khối 3D). Module "Của tôi" sửa/xóa được, xuất/nhập JSON để chia sẻ. Module có sẵn nằm ở `src/catalog/mock.json`.
-- **Mô hình 3D (.glb)**: trong hộp thoại Thêm/Sửa module, tải file `.glb` (một file, tối đa 50 MB) để 3D hiện đúng hình dáng thật thay vì khối hộp. Mô hình tự co giãn cho vừa Dài × Rộng × Cao, đáy chạm sàn, mặt trước quay về +Z (đổi "Hướng mặt trước" nếu lệch). File lưu ở IndexedDB của trình duyệt và không nằm trong file JSON xuất ra. Module có sẵn: đặt file vào `public/models/` rồi thêm `"model": "/models/ten-file.glb"` (và `"modelRotation"` nếu cần) vào `src/catalog/mock.json`.
-- Thêm mẫu phòng có sẵn trong `src/templates/roomTemplates.ts`.
+- **Thêm module**: nút **＋ Thêm module** ở thư viện bên trái. Nhập tên, nhóm, cách lắp (đứng sàn/treo tường), Dài × Rộng × Cao, giá, và tải ảnh mặt trước (tự thu nhỏ, dán lên mặt trước khối 3D). Module "Của tôi" sửa/xóa được, xuất/nhập JSON để chia sẻ. Module có sẵn nằm ở `src/modules/planner/catalog/mock.json`.
+- **Mô hình 3D (.glb)**: trong hộp thoại Thêm/Sửa module, tải file `.glb` (một file, tối đa 50 MB) để 3D hiện đúng hình dáng thật thay vì khối hộp. Mô hình tự co giãn cho vừa Dài × Rộng × Cao, đáy chạm sàn, mặt trước quay về +Z (đổi "Hướng mặt trước" nếu lệch). File lưu ở IndexedDB của trình duyệt và không nằm trong file JSON xuất ra. Module có sẵn: đặt file vào `public/models/` rồi thêm `"model": "/models/ten-file.glb"` (và `"modelRotation"` nếu cần) vào `src/modules/planner/catalog/mock.json`.
+- Thêm mẫu phòng có sẵn trong `src/modules/planner/templates/roomTemplates.ts`.
 
 ## Cấu trúc mã nguồn
 
@@ -63,19 +87,23 @@ npm run build      # typecheck + build
 
 | Thư mục | Chức năng |
 | --- | --- |
-| `app/` | Ghép giao diện trong `App.tsx`, định kiểu chung và quản lý bố cục, thanh công cụ, phím tắt trong `layout/` |
-| `editor2d/` | Vẽ và chỉnh sửa mặt bằng 2D |
-| `view3d/` | Dựng phòng và nội thất 3D, hiển thị mô hình trong `ItemMesh.tsx` |
-| `scene/` | Dữ liệu và thao tác chỉnh sửa. `geometry/` xử lý hình học và chuyển tọa độ 2D sang 3D trong `to3d.ts`. `paint/` xử lý sơn và bảng màu |
-| `catalog/` | Danh mục nội thất và module tự tạo. `assets/` xử lý ảnh, texture và tệp GLB |
-| `panels/` | Bảng thư viện trong `catalog/` và bảng thuộc tính trong `properties/` |
-| `project/` | Menu dự án, nhập, xuất và tự động lưu |
-| `templates/` | Mẫu phòng có sẵn, mẫu người dùng và hình xem trước |
-| `ui/` | Trạng thái giao diện, thông báo và cấu hình Ant Design trong `antd.ts` |
-| `shared/` | Trường nhập số, hook đo kích thước, tiện ích tệp và lưu trữ dùng chung |
-| `test/` | Thiết lập chung cho Vitest |
+| `components/` | Thành phần giao diện dùng lại như `Grid` và `ResponsivePanel`. Truyền dữ liệu qua props để component độc lập với nghiệp vụ. |
+| `modules/` | Mỗi phân hệ có thư mục riêng. `pages.ts` khai báo màn hình, đường dẫn, trạng thái, trường dữ liệu và liên kết tạo tiếp. `reports.ts` chứa công thức báo cáo của phân hệ nếu có. |
+| `modules/auth/`, `modules/dashboard/` | Đăng nhập, khởi tạo quản trị và tổng quan. |
+| `modules/records/` | Danh sách, biểu mẫu, kiểm tra chứng từ dùng chung giữa các phân hệ. |
+| `modules/reports/` | Đăng ký báo cáo và cung cấp hàm lọc, tổng hợp dùng chung. |
+| `modules/planner/` | Trình bố trí 2D/3D. Mã vẽ ở `editor2d/`, `view3d/`, logic hình học ở `scene/`, bố cục và SCSS ở `app/`. |
+| `routers/` | Định tuyến, menu và quyền theo vai trò. |
+| `shared/` | Hook và tiện ích tệp, lưu trữ dùng chung. |
+| `styles/` | SCSS toàn cục và các hook `createStyles` cho Ant Design. |
+| `test/` | Cấu hình Vitest, test tích hợp Orbit và dữ liệu đối chiếu từ workbook. |
 
-SCSS được nạp từ `app/styles/index.scss`. Chỉnh bố cục và responsive trong `_layout.scss`, các bảng điều khiển trong `_panels.scss` và bảng màu trong `_paint.scss`. Khi tùy chỉnh Ant Design, dùng `plannerTheme` và các hook `createStyles` của `antd-style` trong `ui/antd.ts`. Gán lớp CSS qua `className` hoặc `classNames` cho từng phần của component.
+### Thêm màn hình và phân quyền
+
+1. Khai báo màn hình trong `modules/<phân hệ>/pages.ts` với `key` và `path` duy nhất. Với phân hệ mới, thêm vào `routers/routes.ts` và khai báo quyền trong `routers/roles.ts`.
+2. Màn hình CRUD dùng `modules/records/Records.tsx` và `Editor.tsx`. Với giao diện riêng, thêm component vào phân hệ và ánh xạ trong `routers/ModuleRouter.tsx`. Với báo cáo, đăng ký hàm trong `modules/reports/reports.ts`.
+3. `routers/RoleMenu.tsx` lấy menu theo quyền từ `routesFor`. `resolveRoute` chuyển người chưa đăng nhập về `/login` và người không có quyền về `/admin`. API kiểm tra bằng `allowed` trên máy chủ. `routers/navigation.ts` xử lý URL và tham số truy vấn.
+4. Khi yêu cầu nghiệp vụ thay đổi, cập nhật dữ liệu đối chiếu trong `test/fixtures/workbook.json` theo workbook và chạy `npm test`. Ứng dụng không đọc tệp đối chiếu khi chạy.
 
 Đặt tệp `*.test.ts` hoặc `*.test.tsx` cạnh phần mã được kiểm thử. Chạy `npm test` để kiểm thử và `npm run build` để kiểm tra kiểu dữ liệu và tạo bản phát hành.
 

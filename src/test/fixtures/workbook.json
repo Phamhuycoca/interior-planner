@@ -1,0 +1,617 @@
+{
+  "rows": [
+    [
+      "Chung",
+      "Đăng nhập",
+      "Xác thực và chuyển về màn hình theo quyền truy cập.",
+      "",
+      "Tên đăng nhập, mật khẩu",
+      "",
+      "/login"
+    ],
+    [
+      "Chung",
+      "Tổng quan",
+      "Thống kê, đơn hàng, tiến độ, cảnh báo tồn kho và lịch đến hạn.",
+      "",
+      "",
+      "",
+      "/admin"
+    ],
+    [
+      "Kinh doanh",
+      "Khách hàng",
+      "Lưu liên hệ, phân loại khách hàng và theo dõi lịch chăm sóc.",
+      "Tiềm năng → Đang tư vấn → Đã mua → Ngừng liên hệ",
+      "Tên / nội dung, Trạng thái",
+      "Khảo sát & chăm sóc, Công trình, Báo giá",
+      "/admin/sales/customer"
+    ],
+    [
+      "Kinh doanh",
+      "Khảo sát & chăm sóc",
+      "Hẹn ngày khảo sát, giao người phụ trách và lưu kết quả đo đạc.",
+      "Chờ xử lý → Đang làm → Hoàn tất → Đã hủy",
+      "Tên / nội dung, Khách hàng, Hạn / lịch hẹn, Trạng thái",
+      "",
+      "/admin/sales/survey"
+    ],
+    [
+      "Kinh doanh",
+      "Công trình",
+      "Theo dõi ngân sách, địa chỉ, thời hạn và tiến độ từng công trình.",
+      "Chờ xử lý → Đang làm → Hoàn tất → Đã hủy",
+      "Tên / nội dung, Khách hàng, Trạng thái",
+      "Thiết kế & bản vẽ, Báo giá, Nhật ký công trình",
+      "/admin/sales/project"
+    ],
+    [
+      "Kinh doanh",
+      "Báo giá",
+      "Chọn sản phẩm và khu vực, tính giá theo kích thước, chiết khấu, phụ phí và VAT.",
+      "Bản nháp → Đã gửi → Thương lượng → Đã duyệt → Từ chối",
+      "Tên / nội dung, Khách hàng, Ngày, Hạng mục, Trạng thái",
+      "Hợp đồng, Đơn hàng",
+      "/admin/sales/quote"
+    ],
+    [
+      "Kinh doanh",
+      "Hợp đồng",
+      "Kế thừa hạng mục từ báo giá, theo dõi ký kết và thanh lý.",
+      "Chờ ký → Đã ký → Thanh lý → Đã hủy",
+      "Tên / nội dung, Khách hàng, Ngày, Hạng mục, Trạng thái",
+      "Đơn hàng",
+      "/admin/sales/contract"
+    ],
+    [
+      "Kinh doanh",
+      "Đơn hàng",
+      "Theo dõi sản phẩm đặt theo yêu cầu từ khi nhận đơn đến khi hoàn tất.",
+      "Chờ sản xuất → Đang sản xuất → Đang giao → Hoàn tất → Đã hủy",
+      "Tên / nội dung, Khách hàng, Ngày, Hạng mục, Trạng thái",
+      "Lệnh sản xuất, Phiếu thu, Giao hàng",
+      "/admin/sales/order"
+    ],
+    [
+      "Kinh doanh",
+      "Nhật ký công trình",
+      "Ghi nhận hoạt động tại từng khu vực theo ngày và người thực hiện.",
+      "",
+      "Tên / nội dung, Công trình",
+      "",
+      "/admin/sales/diary"
+    ],
+    [
+      "Sản phẩm",
+      "Danh mục sản phẩm",
+      "Phân nhóm sản phẩm theo tên và đơn vị tính.",
+      "",
+      "Tên / nội dung",
+      "",
+      "/admin/products/category"
+    ],
+    [
+      "Sản phẩm",
+      "Sản phẩm & bảng giá",
+      "Khai báo kích thước, màu, giá bán và đơn vị để lập báo giá.",
+      "",
+      "Tên / nội dung, Đơn vị, Đơn giá",
+      "",
+      "/admin/products/product"
+    ],
+    [
+      "Sản phẩm",
+      "Chất liệu & màu sắc",
+      "Lưu mã màu, nhóm chất liệu và ảnh tham khảo.",
+      "",
+      "Tên / nội dung",
+      "",
+      "/admin/products/finish"
+    ],
+    [
+      "Kỹ thuật",
+      "Định mức vật tư",
+      "Xác định lượng vật tư và tỷ lệ hao hụt cho từng sản phẩm.",
+      "",
+      "Tên / nội dung, Sản phẩm, Vật tư, Số lượng",
+      "",
+      "/admin/engineering/bom"
+    ],
+    [
+      "Kỹ thuật",
+      "Thiết kế & bản vẽ",
+      "Gắn bản vẽ với phòng và công trình, theo dõi phiên bản và tình trạng duyệt.",
+      "Đang thiết kế → Chờ duyệt → Cần sửa → Đã duyệt",
+      "Tên / nội dung, Công trình, Trạng thái",
+      "",
+      "/admin/engineering/design"
+    ],
+    [
+      "Kỹ thuật",
+      "Danh sách cắt",
+      "Nhập chi tiết bằng tay hoặc Excel, ghi kích thước, hướng vân, chỉ cạnh và số lượng.",
+      "",
+      "Tên / nội dung, Vật tư, Dài (mm), Rộng (mm), Dày (mm), Số lượng",
+      "",
+      "/admin/engineering/cut"
+    ],
+    [
+      "Sản xuất",
+      "Lệnh sản xuất",
+      "Giao lệnh theo đơn hàng, sản phẩm, tổ thợ và hạn hoàn thành. Có thể tạo việc theo công đoạn.",
+      "Chờ xử lý → Đang làm → Hoàn tất → Đã hủy",
+      "Tên / nội dung, Số lượng, Trạng thái",
+      "Công việc & tiến độ, Kiểm tra chất lượng",
+      "/admin/production/job"
+    ],
+    [
+      "Sản xuất",
+      "Quy trình & công đoạn",
+      "Khai báo các công đoạn, tổ thực hiện và đơn giá.",
+      "",
+      "Tên / nội dung",
+      "",
+      "/admin/production/stage"
+    ],
+    [
+      "Sản xuất",
+      "Công việc & tiến độ",
+      "Theo dõi công việc theo lệnh, tiến độ, sản lượng và số lỗi trên danh sách, Kanban hoặc Gantt.",
+      "Chờ xử lý → Đang làm → Hoàn tất → Đã hủy",
+      "Tên / nội dung, Lệnh sản xuất, Trạng thái",
+      "",
+      "/admin/production/task"
+    ],
+    [
+      "Sản xuất",
+      "Kiểm tra chất lượng",
+      "Ghi kết quả kiểm tra và số lỗi, đánh dấu hạng mục cần làm lại.",
+      "Chờ kiểm tra → Đạt → Cần làm lại",
+      "Tên / nội dung, Lệnh sản xuất, Số lượng, Trạng thái",
+      "",
+      "/admin/production/qc"
+    ],
+    [
+      "Sản xuất",
+      "Máy móc & thiết bị",
+      "Theo dõi nguyên giá, người phụ trách, tình trạng và hạn bảo trì.",
+      "Hoạt động → Bảo trì → Hỏng → Thanh lý",
+      "Tên / nội dung, Trạng thái",
+      "Bảo trì máy",
+      "/admin/production/machine"
+    ],
+    [
+      "Sản xuất",
+      "Bảo trì máy",
+      "Ghi nội dung công việc, chi phí và lịch bảo dưỡng theo máy.",
+      "Chờ xử lý → Đang làm → Hoàn tất → Đã hủy",
+      "Tên / nội dung, Thiết bị, Trạng thái",
+      "",
+      "/admin/production/repair"
+    ],
+    [
+      "Kho hàng",
+      "Danh sách kho",
+      "Khai báo địa chỉ, chi nhánh và người phụ trách kho.",
+      "",
+      "Tên / nội dung",
+      "",
+      "/admin/inventory/warehouse"
+    ],
+    [
+      "Kho hàng",
+      "Vật tư & thành phẩm",
+      "Lưu quy cách, màu, vị trí, đơn giá và mức tồn tối thiểu.",
+      "",
+      "Tên / nội dung, Đơn vị, Đơn giá",
+      "Nhập kho, Xuất kho, Đề nghị mua",
+      "/admin/inventory/material"
+    ],
+    [
+      "Kho hàng",
+      "Nhập kho",
+      "Ghi tăng vật tư theo kho, liên kết đơn mua khi nhận hàng.",
+      "",
+      "Tên / nội dung, Kho, Vật tư, Số lượng, Ngày",
+      "",
+      "/admin/inventory/in"
+    ],
+    [
+      "Kho hàng",
+      "Xuất kho",
+      "Ghi giảm lượng vật tư theo kho và công trình. Chặn xuất vượt lượng khả dụng.",
+      "",
+      "Tên / nội dung, Kho, Vật tư, Số lượng, Ngày",
+      "",
+      "/admin/inventory/out"
+    ],
+    [
+      "Kho hàng",
+      "Chuyển kho",
+      "Chuyển vật tư giữa hai kho, giữ nguyên tổng lượng toàn xưởng.",
+      "",
+      "Tên / nội dung, Kho, Vật tư, Số lượng, Ngày, Kho nhận",
+      "",
+      "/admin/inventory/transfer"
+    ],
+    [
+      "Kho hàng",
+      "Giữ vật tư",
+      "Giữ trước vật tư để tránh cấp trùng, có thể giải phóng hoặc xuất lượng đã giữ.",
+      "Đã giữ → Đã giải phóng",
+      "Tên / nội dung, Kho, Vật tư, Số lượng, Ngày, Trạng thái",
+      "",
+      "/admin/inventory/reserve"
+    ],
+    [
+      "Kho hàng",
+      "Kiểm kê",
+      "Ghi số đếm thực tế và lập phiếu điều chỉnh khi có chênh lệch.",
+      "",
+      "Tên / nội dung, Kho, Vật tư, Ngày, Số lượng",
+      "",
+      "/admin/inventory/count"
+    ],
+    [
+      "Kho hàng",
+      "Gỗ dư",
+      "Lưu kích thước, vị trí và tình trạng sử dụng của phần gỗ còn lại.",
+      "Có sẵn → Đã dùng",
+      "Tên / nội dung, Kho, Vật tư, Dài (mm), Rộng (mm), Dày (mm), Số lượng, Trạng thái",
+      "",
+      "/admin/inventory/scrap"
+    ],
+    [
+      "Mua hàng",
+      "Nhà cung cấp",
+      "Lưu liên hệ và thông tin giao dịch của nhà cung cấp.",
+      "",
+      "Tên / nội dung",
+      "",
+      "/admin/purchasing/supplier"
+    ],
+    [
+      "Mua hàng",
+      "Đề nghị mua",
+      "Ghi nhu cầu mua, thời hạn và kết quả xét duyệt.",
+      "Chờ duyệt → Đã duyệt → Từ chối",
+      "Tên / nội dung, Vật tư, Số lượng, Trạng thái",
+      "Đơn mua hàng",
+      "/admin/purchasing/request"
+    ],
+    [
+      "Mua hàng",
+      "Đơn mua hàng",
+      "Đặt vật tư theo nhà cung cấp, theo dõi giá và ngày nhận hàng.",
+      "Đã đặt → Đang giao → Đã nhận → Đã hủy",
+      "Tên / nội dung, Nhà cung cấp, Vật tư, Số lượng, Đơn giá, Ngày, Trạng thái",
+      "Nhập kho, Phiếu chi, Trả hàng",
+      "/admin/purchasing/purchase"
+    ],
+    [
+      "Mua hàng",
+      "Trả hàng",
+      "Ghi số lượng trả theo đơn mua và kho, điều chỉnh giá trị phải trả.",
+      "",
+      "Tên / nội dung, Đơn mua, Vật tư, Số lượng, Đơn giá, Kho, Ngày",
+      "",
+      "/admin/purchasing/return"
+    ],
+    [
+      "Giao hàng & bảo hành",
+      "Giao hàng",
+      "Lập lịch giao hàng theo đơn, địa chỉ, xe và tài xế.",
+      "Chờ giao → Đang giao → Đã giao → Giao lại",
+      "Tên / nội dung, Đơn hàng, Trạng thái",
+      "Lắp đặt",
+      "/admin/delivery/delivery"
+    ],
+    [
+      "Giao hàng & bảo hành",
+      "Lắp đặt",
+      "Giao đội lắp đặt và theo dõi tiến độ tại công trình.",
+      "Chờ xử lý → Đang làm → Hoàn tất → Đã hủy",
+      "Tên / nội dung, Đơn hàng, Trạng thái",
+      "Nghiệm thu",
+      "/admin/delivery/install"
+    ],
+    [
+      "Giao hàng & bảo hành",
+      "Nghiệm thu",
+      "Ghi kết quả nghiệm thu, lưu biên bản và yêu cầu sửa chữa.",
+      "Chờ duyệt → Đã ký → Cần sửa",
+      "Tên / nội dung, Đơn hàng, Trạng thái",
+      "Bảo hành & sửa chữa",
+      "/admin/delivery/accept"
+    ],
+    [
+      "Giao hàng & bảo hành",
+      "Bảo hành & sửa chữa",
+      "Tiếp nhận yêu cầu sau bàn giao, giao người xử lý và ghi chi phí.",
+      "Chờ xử lý → Đang làm → Hoàn tất → Đã hủy",
+      "Tên / nội dung, Đơn hàng, Trạng thái",
+      "",
+      "/admin/delivery/warranty"
+    ],
+    [
+      "Tài chính",
+      "Phiếu thu",
+      "Ghi tiền vào quỹ và liên kết đơn hàng để giảm số phải thu.",
+      "",
+      "Tên / nội dung, Ngày, Số tiền, Quỹ / tài khoản",
+      "",
+      "/admin/finance/income"
+    ],
+    [
+      "Tài chính",
+      "Phiếu chi",
+      "Ghi tiền ra theo tài khoản, đơn mua hoặc công trình.",
+      "",
+      "Tên / nội dung, Ngày, Số tiền, Quỹ / tài khoản",
+      "",
+      "/admin/finance/expense"
+    ],
+    [
+      "Nhân sự",
+      "Phòng ban & tổ đội",
+      "Quản lý tổ đội theo người phụ trách và chi nhánh.",
+      "",
+      "Tên / nội dung",
+      "",
+      "/admin/hr/team"
+    ],
+    [
+      "Nhân sự",
+      "Nhân viên",
+      "Theo dõi hồ sơ, tổ đội, chức vụ, đơn giá ngày công và tình trạng làm việc.",
+      "Đang làm → Nghỉ phép → Đã nghỉ",
+      "Tên / nội dung, Trạng thái",
+      "Chấm công, Bảng lương",
+      "/admin/hr/staff"
+    ],
+    [
+      "Nhân sự",
+      "Chấm công",
+      "Ghi số công và giờ tăng ca từng ngày của nhân viên.",
+      "",
+      "Tên / nội dung, Nhân viên, Ngày, Số công",
+      "",
+      "/admin/hr/time"
+    ],
+    [
+      "Nhân sự",
+      "Tạm ứng",
+      "Theo dõi tiền ứng trong kỳ để khấu trừ khi tính lương.",
+      "",
+      "Tên / nội dung, Nhân viên, Ngày, Số tiền",
+      "",
+      "/admin/hr/advance"
+    ],
+    [
+      "Nhân sự",
+      "Lương khoán",
+      "Tính tiền khoán theo sản lượng và đơn giá, có thể gắn với công trình.",
+      "",
+      "Tên / nội dung, Nhân viên, Ngày, Số lượng, Đơn giá",
+      "",
+      "/admin/hr/piece"
+    ],
+    [
+      "Nhân sự",
+      "Bảng lương",
+      "Tổng hợp ngày công, tăng ca, tiền khoán, phụ cấp, ứng và khấu trừ để duyệt lương.",
+      "Nháp → Đã duyệt → Đã trả",
+      "Tên / nội dung, Nhân viên, Ngày, Trạng thái",
+      "",
+      "/admin/hr/pay"
+    ],
+    [
+      "Hệ thống",
+      "Doanh nghiệp & chi nhánh",
+      "Lưu thông tin doanh nghiệp và chi nhánh dùng trên chứng từ.",
+      "",
+      "Tên / nội dung",
+      "",
+      "/admin/system/branch"
+    ],
+    [
+      "Hệ thống",
+      "Tài khoản",
+      "Tạo tài khoản, gán vai trò, đặt lại mật khẩu và khóa truy cập.",
+      "Hoạt động → Đã khóa",
+      "Tên / nội dung, Vai trò, Trạng thái",
+      "",
+      "/admin/system/account"
+    ],
+    [
+      "Hệ thống",
+      "Nhật ký hệ thống",
+      "Tra cứu người thao tác, thời gian và mã chứng từ. Quản trị viên có thể sao lưu SQLite.",
+      "",
+      "Tên / nội dung",
+      "",
+      "/admin/system/log"
+    ],
+    [
+      "Kho hàng",
+      "Tồn kho",
+      "Xem tồn thực, lượng đã giữ, tồn khả dụng và giá trị vật tư từng kho.",
+      "",
+      "",
+      "",
+      "/admin/inventory/inventory"
+    ],
+    [
+      "Kho hàng",
+      "Nhập xuất tồn",
+      "Đối chiếu tồn đầu kỳ, nhập, xuất và tồn cuối kỳ theo thời gian.",
+      "",
+      "",
+      "",
+      "/admin/inventory/movements"
+    ],
+    [
+      "Mua hàng",
+      "So sánh giá mua",
+      "So sánh đơn giá mua cùng loại vật tư giữa các nhà cung cấp.",
+      "",
+      "",
+      "",
+      "/admin/purchasing/suppliers"
+    ],
+    [
+      "Nhân sự",
+      "Tổng hợp chấm công",
+      "Tổng hợp công, giờ tăng ca, lương khoán, tạm ứng và lương trong kỳ.",
+      "",
+      "",
+      "",
+      "/admin/hr/staff-report"
+    ],
+    [
+      "Kinh doanh",
+      "Tỷ lệ chốt báo giá",
+      "Tính tỷ lệ báo giá được duyệt theo từng khách hàng.",
+      "",
+      "",
+      "",
+      "/admin/sales/conversion"
+    ],
+    [
+      "Sản xuất",
+      "Chi phí máy móc",
+      "Tổng hợp chi phí bảo trì theo máy và theo dõi lịch tiếp theo.",
+      "",
+      "",
+      "",
+      "/admin/production/equipment"
+    ],
+    [
+      "Giao hàng & bảo hành",
+      "Chi phí bảo hành",
+      "Thống kê số yêu cầu, việc chưa xong và chi phí bảo hành theo đơn.",
+      "",
+      "",
+      "",
+      "/admin/delivery/warranty-report"
+    ],
+    [
+      "Kỹ thuật",
+      "Nhu cầu vật tư",
+      "So sánh định mức của các lệnh đang mở với số vật tư khả dụng để dự kiến lượng thiếu.",
+      "",
+      "",
+      "",
+      "/admin/engineering/needs"
+    ],
+    [
+      "Kỹ thuật",
+      "Bố trí nội thất 2D/3D",
+      "Vẽ phòng, cửa và vách. Bố trí, xoay, tô màu nội thất, kiểm tra va chạm và xem 3D. Lưu JSON vào công trình hoặc xuất ra máy.",
+      "",
+      "",
+      "",
+      "/admin/engineering/planner"
+    ],
+    [
+      "Kỹ thuật",
+      "Sơ đồ cắt",
+      "Xếp chi tiết theo hàng trên từng khổ tấm, tính mạch cưa, tỷ lệ tận dụng và chiều dài chỉ cạnh. Cần kiểm tra trước khi cắt.",
+      "",
+      "",
+      "",
+      "/admin/engineering/layout"
+    ],
+    [
+      "Tài chính",
+      "Sổ quỹ",
+      "Tổng hợp thu, chi và chênh lệch của từng quỹ trong kỳ.",
+      "",
+      "",
+      "",
+      "/admin/finance/ledger"
+    ],
+    [
+      "Tài chính",
+      "Công nợ",
+      "Đối chiếu giá trị đơn với các lần thanh toán và trả hàng, đánh dấu khoản quá hạn.",
+      "",
+      "",
+      "",
+      "/admin/finance/debts"
+    ],
+    [
+      "Tài chính",
+      "Kết quả công trình",
+      "So sánh giá trị đơn với tiền đã thu, đã chi. Lãi dự kiến chỉ tính các phiếu chi gắn công trình.",
+      "",
+      "",
+      "",
+      "/admin/finance/profit"
+    ],
+    [
+      "Kinh doanh",
+      "Doanh số theo tháng",
+      "Tổng hợp số đơn, giá trị đặt hàng và phần đã hoàn tất theo tháng.",
+      "",
+      "",
+      "",
+      "/admin/sales/sales"
+    ],
+    [
+      "Sản xuất",
+      "Năng suất & lỗi",
+      "Theo dõi số việc hoàn thành, tiến độ và lỗi kiểm tra theo lệnh.",
+      "",
+      "",
+      "",
+      "/admin/production/production"
+    ],
+    [
+      "Hệ thống",
+      "Vai trò & phân quyền",
+      "Tra cứu phạm vi các nhóm chức năng mà từng vai trò được phép sử dụng.",
+      "",
+      "",
+      "",
+      "/admin/system/permissions"
+    ],
+    [
+      "Hệ thống",
+      "Cấu hình giao diện",
+      "Cấu hình bố cục và các thành phần giao diện bằng trình thiết kế trực quan.",
+      "",
+      "",
+      "",
+      "/admin/system/interface-designer"
+    ]
+  ],
+  "roles": {
+    "Quản trị": [
+      "Kinh doanh",
+      "Sản phẩm",
+      "Kỹ thuật",
+      "Sản xuất",
+      "Kho hàng",
+      "Mua hàng",
+      "Giao hàng & bảo hành",
+      "Tài chính",
+      "Nhân sự",
+      "Hệ thống"
+    ],
+    "Kinh doanh": ["Kinh doanh", "Sản phẩm", "Giao hàng & bảo hành"],
+    "Kỹ thuật": ["Sản phẩm", "Kỹ thuật", "Sản xuất", "Kho hàng"],
+    "Thủ kho": ["Kho hàng", "Mua hàng"],
+    "Kế toán": ["Kinh doanh", "Sản phẩm", "Kho hàng", "Mua hàng", "Tài chính", "Nhân sự"],
+    "Quản đốc": [
+      "Kinh doanh",
+      "Sản phẩm",
+      "Kỹ thuật",
+      "Sản xuất",
+      "Kho hàng",
+      "Mua hàng",
+      "Giao hàng & bảo hành",
+      "Nhân sự"
+    ]
+  }
+}
