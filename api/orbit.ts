@@ -2,6 +2,7 @@ import { page, pages, allowed } from '../src/routers/routes.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { createClient } from '@libsql/client';
+import { databaseConfig } from '../server/databaseConfig.js';
 import { tmpdir, homedir } from 'node:os';
 import { readFile, unlink, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -34,16 +35,12 @@ function password(s: string, salt = randomBytes(16).toString('hex')) {
 type State = { rows: DB; sessions: { key: string; uid: string; end: number }[]; layout: Record<string, any> };
 const table = 'CREATE TABLE IF NOT EXISTS orbit (id INTEGER PRIMARY KEY, version INTEGER, data TEXT)';
 async function connect() {
-  const remote = process.env.ORBIT_DB_URL;
-  check(
-    !process.env.VERCEL || remote?.startsWith('libsql://') || remote?.startsWith('https://'),
-    'Cần ORBIT_DB_URL và ORBIT_DB_TOKEN cho Vercel',
-  );
+  const { url: remote, authToken } = databaseConfig(process.env);
   const dir = join(homedir(), '.orbit-planner');
   if (!remote) await mkdir(dir, { recursive: true });
   const client = createClient({
     url: remote || 'file:' + join(dir, 'orbit.sqlite').split('\\').join('/'),
-    authToken: process.env.ORBIT_DB_TOKEN,
+    authToken,
   });
   await client.execute(table);
   return client;
@@ -68,7 +65,10 @@ export default async function api(req: IncomingMessage & { body?: any }, res: Se
     }
     if (typeof input === 'string') input = JSON.parse(input);
     const { op, kind, id } = input;
-    const db = await (client ??= connect());
+    const db = await (client ??= connect().catch((error) => {
+      client = undefined;
+      throw error;
+    }));
     const record = (await db.execute('SELECT version,data FROM orbit WHERE id=1')).rows[0];
     const rev = Number(record?.version || 0);
     const state: State = record ? JSON.parse(String(record.data)) : { rows: [], sessions: [], layout: {} };
@@ -87,7 +87,7 @@ export default async function api(req: IncomingMessage & { body?: any }, res: Se
         secret
           ? secret === input.secret
           : !process.env.VERCEL &&
-              !process.env.ORBIT_DB_URL &&
+              !databaseConfig(process.env).url &&
               /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host || ''),
         'Cần mã khởi tạo ORBIT_SETUP_KEY',
       );
