@@ -1,5 +1,65 @@
 # Orbit · Quản lý xưởng và thiết kế nội thất
 
+## Backend NestJS
+
+Backend sử dụng NestJS 11 với Express, cung cấp API tại `POST /api/orbit`: khởi tạo quản trị,
+đăng nhập/đăng xuất, phân quyền, đọc/ghi chứng từ, lưu thiết kế và sao lưu SQLite.
+Máy chủ NestJS phục vụ luôn giao diện trong `dist`, nên frontend gọi API cùng nguồn.
+
+```bash
+npm install
+# Sao chép .env.example thành .env.local rồi chỉnh cấu hình nếu cần.
+npm run build
+npm start
+# Kiểm thử backend NestJS
+npm run test:server
+```
+
+Mở `http://127.0.0.1:3000` và tạo tài khoản đầu tiên. Khi phát triển dùng
+`npm run dev`: Vite gắn ứng dụng NestJS vào `/api`, giữ hot reload cho frontend.
+Sau khi sửa backend, khởi động lại lệnh dev. `npm run build:server` chỉ biên dịch backend; `npm run typecheck`
+kiểm tra cả frontend và backend. Trên PowerShell chặn script npm, dùng `npm.cmd`.
+
+| Biến môi trường | Ý nghĩa |
+| --- | --- |
+| `HOST` | Mặc định `127.0.0.1`; đặt `0.0.0.0` khi cần nhận kết nối từ mạng hoặc container. |
+| `PORT` | Cổng HTTP, mặc định `3000`. |
+| `ORBIT_SETUP_KEY` | Mã tạo quản trị đầu tiên; bắt buộc khi dùng cơ sở dữ liệu cấu hình riêng hoặc tên miền ngoài localhost. |
+| `ORBIT_DB_URL`, `ORBIT_DB_TOKEN` | SQLite dạng `file:/.../orbit.sqlite` hoặc libSQL/Turso; URL từ xa cần token. Thư mục chứa SQLite tự chỉ định phải tồn tại. |
+| `ORBIT_SECURE_COOKIE` | Đặt `true` khi truy cập qua HTTPS để cookie chỉ gửi qua HTTPS. |
+
+Không cấu hình URL thì dữ liệu nằm ở `~/.orbit-planner/orbit.sqlite`.
+Không có tài khoản hoặc mật khẩu mặc định. `.env.local` không được đưa vào Git.
+Khi triển khai, chạy từ thư mục dự án với Node.js 24, giữ `dist`, `dist-server`,
+`package.json` và các dependency production. Đặt reverse proxy HTTPS phía trước
+Node, giữ nguyên header `Host`, và đặt `ORBIT_SECURE_COOKIE=true`.
+NestJS đóng kết nối và cơ sở dữ liệu qua lifecycle hook khi nhận SIGINT/SIGTERM.
+
+Cấu trúc backend:
+
+- `server/app.module.ts`: module gốc, đăng ký API và giao diện.
+- `server/orbit/`: `OrbitModule`, `OrbitController`, `OrbitService` xử lý phiên,
+  phân quyền và nghiệp vụ. Controller chuyển yêu cầu cho service; service giữ giao thức JSON hiện tại.
+- `server/database/`: `DatabaseModule`, `DatabaseService` quản lý kết nối SQLite/libSQL
+  theo vòng đời ứng dụng, khởi tạo bảng và đóng kết nối.
+- `server/health.controller.ts`: liveness và readiness.
+- `server/frontend.module.ts`, `server/frontend.controller.ts`: tài nguyên tĩnh và SPA fallback.
+- `server/bootstrap.ts`: tạo ứng dụng dùng chung cho production, Vite và kiểm thử.
+- `server/index.ts`: entry point chạy máy chủ độc lập.
+- `api/orbit.ts`: adapter Vercel, tái sử dụng ứng dụng NestJS giữa các request.
+
+Endpoint vận hành:
+
+- `GET /api/health`: kiểm tra tiến trình HTTP, trả `{ "status": "ok" }`.
+- `GET /api/ready`: kiểm tra kết nối cơ sở dữ liệu; trả 503 nếu không khả dụng.
+- `POST /api/orbit`: JSON có `op`, header `x-orbit: 1`; phiên dùng cookie HttpOnly.
+  Ví dụ đọc dữ liệu: `{ "op": "read" }`. Các thao tác ghi chứng từ phải gửi `rev`
+  lấy từ phản hồi trước để phát hiện cập nhật đồng thời. Giao diện đã xử lý giao thức này.
+
+Backend tiếp tục dùng mô hình một tài liệu JSON trong SQLite/libSQL, phù hợp
+nhóm nhỏ. Việc chuyển NestJS chưa thay đổi mô hình dữ liệu, thêm phân trang
+hay lưu tệp GLB tập trung.
+
 Dùng **Node.js 24.15+** (nhánh 24). Vite chạy cả ứng dụng và API khi phát triển.
 
 ```bash
@@ -20,7 +80,7 @@ npm run build      # typecheck + build
 
 ## Dữ liệu và triển khai
 
-- `src/modules/*/pages.ts` và `src/routers/roles.ts` lưu cấu hình 65 màn hình và phân quyền trích từ hai sheet của `Orbit-Mo-ta-chuc-nang.xlsx`. Chỉnh workbook không tự thay đổi cấu hình. `api/orbit.ts` xử lý phiên, phân quyền và ghi dữ liệu. Vite gắn API tại `/api/orbit`. Chỉ phục vụ thư mục dist bằng máy chủ tĩnh sẽ thiếu API.
+- `src/modules/*/pages.ts` và `src/routers/roles.ts` lưu cấu hình 65 màn hình và phân quyền trích từ hai sheet của `Orbit-Mo-ta-chuc-nang.xlsx`. Chỉnh workbook không tự thay đổi cấu hình. `server/orbit/orbit.service.ts` xử lý phiên, phân quyền và ghi dữ liệu. Vite gắn ứng dụng NestJS tại `/api`. Chỉ phục vụ thư mục dist bằng máy chủ tĩnh sẽ thiếu API.
 - Mặc định SQLite nằm tại `~/.orbit-planner/orbit.sqlite` trong thư mục người dùng chạy Node. Nút **Hệ thống → Nhật ký hệ thống → Sao lưu SQLite** tải dữ liệu và tài khoản, loại bỏ phiên đăng nhập. Giữ tệp ở nơi riêng tư. Để khôi phục local, dừng máy chủ, giữ bản sao tệp hiện tại rồi thay bằng tệp sao lưu và khởi động lại.
 - Trên Vercel, đặt `TURSO_DATABASE_URL` và `TURSO_AUTH_TOKEN` (quyền đọc ghi) cùng `ORBIT_SETUP_KEY` (mã bí mật để tạo quản trị viên đầu tiên) cho Production rồi triển khai lại. Có thể dùng cặp `ORBIT_DB_URL` và `ORBIT_DB_TOKEN` thay cho cặp Turso. Nếu có `ORBIT_DB_URL`, Orbit chỉ dùng cặp ORBIT. Không ghép hai cặp hoặc dùng tiền tố VITE. Dùng cơ sở dữ liệu riêng cho preview. Vite đọc các biến này từ `.env.local` khi chạy trên máy. Khởi động lại Vite sau khi sửa tệp.
 - Bản hiện tại lưu toàn bộ dữ liệu nghiệp vụ dưới dạng một tài liệu JSON có kiểm tra phiên bản trong SQLite. Phù hợp thử nghiệm nhóm nhỏ. Nếu có cập nhật đồng thời, tải lại trước khi lưu. Chưa có phân trang phía máy chủ, lưu trữ tệp đính kèm tập trung hoặc đồng bộ GLB. Ảnh tham khảo, bản vẽ và biên bản có thể ghi bằng đường dẫn. Module tùy chỉnh, mẫu cá nhân và GLB của trình vẽ vẫn phụ thuộc trình duyệt. Không dùng chung hồ sơ trình duyệt giữa những người cần cách ly các dữ liệu này.

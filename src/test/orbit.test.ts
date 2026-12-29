@@ -1,8 +1,6 @@
 import { roles } from '../routers/roles.js';
 import { pages, allowed } from '../routers/routes.js';
 import { describe, it, expect, vi } from 'vitest';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -146,14 +144,13 @@ describe('Orbit', () => {
     const path = join(tmpdir(), randomUUID() + '.sqlite');
     vi.stubEnv('ORBIT_DB_URL', 'file:' + path.split('\\').join('/'));
     vi.stubEnv('ORBIT_SETUP_KEY', 'test-only');
-    const { default: handler } = await import('../../api/orbit');
-    const server = createServer(handler).listen(0, '127.0.0.1');
-    await once(server, 'listening');
+    const { createOrbitApp } = await import('../../server/bootstrap');
+    const app = await createOrbitApp(false);
+    await app.listen(0, '127.0.0.1');
     let cookie = '',
       rev = 0;
     const call = async (op: string, args = {}) => {
-      const addr = server.address() as { port: number };
-      const res = await fetch('http://127.0.0.1:' + addr.port, {
+      const res = await fetch((await app.getUrl()) + '/api/orbit', {
         method: 'POST',
         headers: { cookie, 'x-orbit': '1', 'content-type': 'application/json' },
         body: JSON.stringify({ op, rev, ...args }),
@@ -221,7 +218,7 @@ describe('Orbit', () => {
         (await call('save', { kind: 'staff', data: { [title]: 'x', [status]: 'Đang làm' } })).error,
       ).toBeTruthy();
     } finally {
-      server.close();
+      await app.close();
       vi.unstubAllEnvs();
       await unlink(path).catch(() => {});
     }
